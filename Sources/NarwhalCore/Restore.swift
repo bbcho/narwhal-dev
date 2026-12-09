@@ -417,22 +417,13 @@ public func restoringDeferredSpace(_ stored: StoredSpace, spaceID: SpaceID, in w
             floating: (current?.floating ?? []).filter { !tiled.contains($0) }
         )
     }
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return world.replacing(
         spaces: world.spaces.setting(spaceID, to: SpaceState(
             id: spaceID,
             displays: displays,
             focused: space.focused ?? projection.space.focused.flatMap { tiled.contains($0) ? $0 : nil }
         )),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay.merging(projection.displayByWindow.filter { tiled.contains($0.key) }) { _, restored in restored },
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        windowDisplay: world.windowDisplay.merging(projection.displayByWindow.filter { tiled.contains($0.key) }) { _, restored in restored }
     )
 }
 

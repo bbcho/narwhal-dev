@@ -144,18 +144,10 @@ public func worldByRestoringHistorySpace(
     let windowSpace = affectedIDs.reduce(into: current.windowSpace) { result, windowID in
         result[windowID] = restoredIDs.contains(windowID) ? spaceID : current.windowSpace[windowID]
     }
-    return World(
-        displays: current.displays,
-        activeSpace: current.activeSpace,
-        activeSpaceByDisplay: current.activeSpaceByDisplay,
+    return current.replacing(
         spaces: spaces,
-        windows: current.windows,
         windowDisplay: windowDisplay,
-        windowSpace: windowSpace,
-        observedVisibleWindows: current.observedVisibleWindows,
-        windowConstraints: current.windowConstraints,
-        pendingRules: current.pendingRules,
-        config: current.config
+        windowSpace: windowSpace
     )
 }
 

@@ -352,18 +352,8 @@ public func worldBySettingFocus(_ windowID: WindowID, in world: World) -> World 
     let space = world.spaces[key.spaceID] ?? SpaceState(id: key.spaceID, displays: [:], focused: nil)
     let focusedSpace = SpaceState(id: space.id, displays: space.displays, focused: windowID)
     let spaces = world.spaces.merging([key.spaceID: focusedSpace]) { _, replacement in replacement }
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+    return world.replacing(
+        spaces: spaces
     )
 }
 

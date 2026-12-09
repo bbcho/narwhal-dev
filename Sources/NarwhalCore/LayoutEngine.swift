@@ -600,18 +600,6 @@ private struct PendingTileRuleApplicationAccumulator {
 
 private extension World {
     func clearingPendingRule(for windowID: WindowID) -> World {
-        return World(
-            displays: displays,
-            activeSpace: activeSpace,
-            activeSpaceByDisplay: activeSpaceByDisplay,
-            spaces: spaces,
-            windows: windows,
-            windowDisplay: windowDisplay,
-            windowSpace: windowSpace,
-            observedVisibleWindows: observedVisibleWindows,
-            windowConstraints: windowConstraints,
-            pendingRules: pendingRules.filter { $0.key != windowID },
-            config: config
-        )
+        replacing(pendingRules: pendingRules.filter { $0.key != windowID })
     }
 }

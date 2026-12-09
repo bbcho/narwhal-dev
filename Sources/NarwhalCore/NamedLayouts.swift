@@ -398,20 +398,12 @@ public func applyNamedLayout(
         },
         uniquingKeysWith: { existing, _ in existing }
     )
-    let nextWorld = World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    let nextWorld = world.replacing(
         spaces: world.spaces.setting(spaceID, to: nextSpace),
-        windows: world.windows,
         windowDisplay: world.windowDisplay.merging(targetDisplayByWindow) { _, target in target },
         windowSpace: world.windowSpace.merging(
             Dictionary(uniqueKeysWithValues: assignedWindowIDs.map { ($0, spaceID) })
-        ) { _, target in target },
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        ) { _, target in target }
     )
     switch flattenedLayout(of: nextWorld) {
     case .success(let layout):

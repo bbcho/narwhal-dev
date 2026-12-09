@@ -106,21 +106,13 @@ private func applyEject(_ windowID: WindowID, to world: World) -> Result<World, 
         floating: target.floating + [windowID]
     ))
 
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             key.spaceID,
             to: SpaceState(id: key.spaceID, displays: displayStates, focused: windowID)
         ),
-        windows: world.windows,
         windowDisplay: world.windowDisplay.setting(windowID, to: displayID),
-        windowSpace: world.windowSpace.setting(windowID, to: key.spaceID),
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        windowSpace: world.windowSpace.setting(windowID, to: key.spaceID)
     ))
 }
 
@@ -211,25 +203,17 @@ private func applySwap(_ windowID: WindowID, direction: Direction, to world: Wor
             floating: sanitizedFloatingIDs(in: displayState)
         )
     }
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             key.spaceID,
             to: SpaceState(id: key.spaceID, displays: displayStates, focused: windowID)
         ),
-        windows: world.windows,
         windowDisplay: world.windowDisplay
             .setting(windowID, to: targetDisplay)
             .setting(targetWindowID, to: sourceDisplay),
         windowSpace: world.windowSpace
             .setting(windowID, to: key.spaceID)
-            .setting(targetWindowID, to: key.spaceID),
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+            .setting(targetWindowID, to: key.spaceID)
     ))
 }
 
@@ -271,21 +255,11 @@ private func applyResizeSplit(
         floating: displayState.floating
     ))
 
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             key.spaceID,
             to: SpaceState(id: key.spaceID, displays: displayStates, focused: windowID)
-        ),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        )
     ))
 }
 
@@ -314,21 +288,11 @@ private func applyBalance(_ spaceID: SpaceID, to world: World) -> Result<World, 
             floating: sanitizedFloatingIDs(in: displayState)
         )
     }
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             spaceID,
             to: SpaceState(id: space.id, displays: displayStates, focused: space.focused)
-        ),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        )
     ))
 }
 
@@ -351,21 +315,11 @@ public func worldByBalancingWorkspace(
         )
     )
 
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             key.spaceID,
             to: SpaceState(id: space.id, displays: displayStates, focused: space.focused)
-        ),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        )
     ))
 }
 
@@ -533,39 +487,22 @@ public func resetSpaceTilingState(_ spaceID: SpaceID, in world: World) -> World 
         to: SpaceState(id: spaceID, displays: resetDisplays, focused: nil)
     )
     let noLongerTracked = affectedWindowIDs.subtracting(trackedWindowIDs(in: spaces))
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return world.replacing(
         spaces: spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
         windowSpace: world.windowSpace.filter { !noLongerTracked.contains($0.key) },
-        observedVisibleWindows: world.observedVisibleWindows,
         windowConstraints: world.windowConstraints.filter { !noLongerTracked.contains($0.key) },
-        pendingRules: world.pendingRules.filter { !noLongerTracked.contains($0.key) },
-        config: world.config
+        pendingRules: world.pendingRules.filter { !noLongerTracked.contains($0.key) }
     )
 }
 
 public func recordObservedConstraints(_ observed: WindowConstraints, for windowID: WindowID, in world: World) -> World {
     guard world.windows[windowID] != nil, !observed.isEmpty else { return world }
 
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: world.spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
+    return world.replacing(
         windowConstraints: world.windowConstraints.setting(
             windowID,
             to: (world.windowConstraints[windowID] ?? WindowConstraints()).merged(with: observed)
-        ),
-        pendingRules: world.pendingRules,
-        config: world.config
+        )
     )
 }
 
@@ -580,21 +517,12 @@ private func applyExternalFocus(_ windowID: WindowID, to world: World) -> Result
         return .success(world)
     }
 
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: world.spaces.setting(
             key.spaceID,
             to: SpaceState(id: space.id, displays: space.displays, focused: windowID)
         ),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace.setting(windowID, to: key.spaceID),
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        windowSpace: world.windowSpace.setting(windowID, to: key.spaceID)
     ))
 }
 
@@ -624,18 +552,11 @@ private func applyExternalFrameUpdate(_ windowID: WindowID, frame: CGRect, to wo
     ) ?? spacesByRelocatingFloatingWindow(windowID, to: ownership, in: world)
         ?? world.spaces
 
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return .success(world.replacing(
         spaces: spaces,
         windows: world.windows.setting(windowID, to: metadata.withFrame(frame)),
         windowDisplay: ownership.windowDisplay,
-        windowSpace: ownership.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        windowSpace: ownership.windowSpace
     ))
 }
 
@@ -748,17 +669,7 @@ private func spacesByDetachingExternallyAdjustedWindow(
 }
 
 private func worldBySettingConfig(_ config: Config, in world: World) -> World {
-    World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: world.spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
+    world.replacing(
         config: config
     )
 }
