@@ -94,7 +94,14 @@ extension AppDelegate {
 
         switch await worldActor.planDrop(windowID: windowID, displayID: displayID, zoneID: zoneID) {
         case .success(let result):
-            _ = await applyPlannedDrop(result, windowID: windowID, displayID: displayID, zoneID: zoneID, retryOnClamp: true)
+            _ = await applyPlannedLayout(
+                result,
+                operation: "Drag drop \(zoneID.raw)",
+                persistReason: "drag \(zoneID.raw)",
+                retryOnClamp: true
+            ) {
+                await self.worldActor.planDrop(windowID: windowID, displayID: displayID, zoneID: zoneID)
+            }
         case .failure(let error):
             reporter.error("Drag drop rejected by core: \(error.message)")
             showOperatorFeedback("Drag drop failed: \(error.message)", tone: .error)

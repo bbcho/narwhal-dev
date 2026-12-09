@@ -225,8 +225,7 @@ extension AppDelegate {
                 await self.applyPlannedPush(
                     result,
                     windowID: windowID,
-                    direction: direction,
-                    retryOnClamp: true
+                    direction: direction
                 )
             }
         )
@@ -240,7 +239,7 @@ extension AppDelegate {
             applyFailureMessage: "Center layout write failed; see NarwhalApp log",
             plan: { await self.worldActor.planCenter(windowID) },
             apply: { result in
-                await self.applyPlannedCenter(result, windowID: windowID, retryOnClamp: true)
+                await self.applyPlannedCenter(result, windowID: windowID)
             }
         )
     }
@@ -253,7 +252,7 @@ extension AppDelegate {
             applyFailureMessage: "Eject layout write failed; see NarwhalApp log",
             plan: { await self.worldActor.planEject(windowID) },
             apply: { result in
-                await self.applyPlannedEject(result, windowID: windowID, retryOnClamp: true)
+                await self.applyPlannedEject(result, windowID: windowID)
             }
         )
     }
@@ -266,7 +265,7 @@ extension AppDelegate {
             applyFailureMessage: "Toggle float layout write failed; see NarwhalApp log",
             plan: { await self.worldActor.planToggleFloat(windowID) },
             apply: { result in
-                await self.applyPlannedToggleFloat(result, windowID: windowID, retryOnClamp: true)
+                await self.applyPlannedToggleFloat(result, windowID: windowID)
             }
         )
     }
@@ -302,7 +301,7 @@ extension AppDelegate {
             applyFailureMessage: "Swap \(direction.rawValue) layout write failed; see NarwhalApp log",
             plan: { await self.worldActor.planSwap(windowID, direction: direction) },
             apply: { result in
-                await self.applyPlannedSwap(result, windowID: windowID, direction: direction, retryOnClamp: true)
+                await self.applyPlannedSwap(result, windowID: windowID, direction: direction)
             }
         )
     }
@@ -323,8 +322,7 @@ extension AppDelegate {
                     result,
                     windowID: windowID,
                     direction: direction,
-                    deltas: [delta],
-                    retryOnClamp: true
+                    deltas: [delta]
                 )
             }
         )

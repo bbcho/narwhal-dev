@@ -159,48 +159,28 @@ extension AppDelegate {
     func applyPlannedPush(
         _ result: CommandPlanResult,
         windowID: WindowID,
-        direction: Direction,
-        retryOnClamp: Bool
+        direction: Direction
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Push \(direction.rawValue)",
             persistReason: "push \(direction.rawValue)",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planPush(windowID, direction: direction)
         }
     }
 
     @MainActor
-    func applyPlannedDrop(
-        _ result: CommandPlanResult,
-        windowID: WindowID,
-        displayID: DisplayID,
-        zoneID: ZoneID,
-        retryOnClamp: Bool
-    ) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Drag drop \(zoneID.raw)",
-            persistReason: "drag \(zoneID.raw)",
-            retryOnClamp: retryOnClamp
-        ) {
-            await self.worldActor.planDrop(windowID: windowID, displayID: displayID, zoneID: zoneID)
-        }
-    }
-
-    @MainActor
     func applyPlannedCenter(
         _ result: CommandPlanResult,
-        windowID: WindowID,
-        retryOnClamp: Bool
+        windowID: WindowID
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Center",
             persistReason: "center",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planCenter(windowID)
         }
@@ -209,14 +189,13 @@ extension AppDelegate {
     @MainActor
     func applyPlannedEject(
         _ result: CommandPlanResult,
-        windowID: WindowID,
-        retryOnClamp: Bool
+        windowID: WindowID
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Eject",
             persistReason: "eject",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planEject(windowID)
         }
@@ -225,14 +204,13 @@ extension AppDelegate {
     @MainActor
     func applyPlannedToggleFloat(
         _ result: CommandPlanResult,
-        windowID: WindowID,
-        retryOnClamp: Bool
+        windowID: WindowID
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Toggle float",
             persistReason: "toggle float",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planToggleFloat(windowID)
         }
@@ -242,14 +220,13 @@ extension AppDelegate {
     func applyPlannedSwap(
         _ result: CommandPlanResult,
         windowID: WindowID,
-        direction: Direction,
-        retryOnClamp: Bool
+        direction: Direction
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Swap \(direction.rawValue)",
             persistReason: "swap \(direction.rawValue)",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planSwap(windowID, direction: direction)
         }
@@ -260,103 +237,15 @@ extension AppDelegate {
         _ result: CommandPlanResult,
         windowID: WindowID,
         direction: Direction,
-        deltas: [Double],
-        retryOnClamp: Bool
+        deltas: [Double]
     ) async -> Bool {
         await applyPlannedLayout(
             result,
             operation: "Resize \(direction.rawValue) \(deltas)",
             persistReason: "resize \(direction.rawValue) \(deltas)",
-            retryOnClamp: retryOnClamp
+            retryOnClamp: true
         ) {
             await self.worldActor.planResizeSequence(windowID, direction: direction, deltas: deltas)
-        }
-    }
-
-    @MainActor
-    func applyPlannedMoveToNextDisplay(
-        _ result: CommandPlanResult,
-        windowID: WindowID,
-        retryOnClamp: Bool
-    ) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Move display",
-            persistReason: "move display",
-            retryOnClamp: retryOnClamp
-        ) {
-            await self.worldActor.planMoveToNextDisplay(windowID)
-        }
-    }
-
-    @MainActor
-    func applyPlannedShuffle(_ result: CommandPlanResult, retryOnClamp: Bool) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Shuffle",
-            persistReason: "shuffle",
-            retryOnClamp: retryOnClamp
-        ) {
-            await self.worldActor.planShuffleActiveSpace()
-        }
-    }
-
-    @MainActor
-    func applyPlannedCascade(_ result: CommandPlanResult, retryOnClamp: Bool) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Cascade",
-            persistReason: "cascade",
-            retryOnClamp: retryOnClamp
-        ) {
-            await self.worldActor.planCascadeActiveSpace()
-        }
-    }
-
-    @MainActor
-    func applyPlannedMaximizeReset(
-        _ result: CommandPlanResult,
-        windowID: WindowID,
-        retryOnClamp: Bool
-    ) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Max reset",
-            persistReason: "max reset",
-            retryOnClamp: retryOnClamp,
-            showFocusBorder: false
-        ) {
-            await self.worldActor.planMaximizeReset(windowID)
-        }
-    }
-
-    @MainActor
-    func applyPlannedUndo(_ result: CommandPlanResult, retryOnClamp: Bool) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Undo",
-            persistReason: "undo",
-            retryOnClamp: retryOnClamp
-        ) {
-            self.requiredPlan(
-                await self.worldActor.planUndoLastLayout(),
-                whenNone: .configInvalid("nothing to undo")
-            )
-        }
-    }
-
-    @MainActor
-    func applyPlannedRedo(_ result: CommandPlanResult, retryOnClamp: Bool) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Redo",
-            persistReason: "redo",
-            retryOnClamp: retryOnClamp
-        ) {
-            self.requiredPlan(
-                await self.worldActor.planRedoLastLayout(),
-                whenNone: .configInvalid("nothing to redo")
-            )
         }
     }
 
