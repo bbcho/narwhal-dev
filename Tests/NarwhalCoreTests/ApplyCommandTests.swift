@@ -203,11 +203,8 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        let next = try apply(.focusCycle(.next), to: world).get()
-        #expect(next.spaces[space]?.focused == firstFloating)
-
-        let wrapped = try apply(.focusCycle(.previous), to: next).get()
-        #expect(wrapped.spaces[space]?.focused == secondFloating)
+        #expect(cycledFocusTarget(in: world, direction: .next) == firstFloating)
+        #expect(cycledFocusTarget(in: world, direction: .previous, from: firstFloating) == secondFloating)
     }
 
     @Test("Focus cycle stays inside active Space floating windows")
@@ -249,10 +246,7 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        let next = try apply(.focusCycle(.next), to: world).get()
-
-        #expect(next.spaces[activeSpace]?.focused == activeFloating)
-        #expect(next.spaces[inactiveSpace]?.focused == inactiveFloating)
+        #expect(cycledFocusTarget(in: world, direction: .next) == activeFloating)
     }
 
     @Test("Focus cycle uses window Space ownership when stale floating memory contains another Space")
@@ -307,10 +301,7 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        let next = try apply(.focusCycle(.next), to: world).get()
-
-        #expect(next.spaces[activeSpace]?.focused == activeFloating)
-        #expect(next.spaces[inactiveSpace]?.focused == inactiveFloating)
+        #expect(cycledFocusTarget(in: world, direction: .next) == activeFloating)
     }
 
     @Test("Focus uses canonical window Space over active display fallback")
@@ -357,7 +348,7 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        let next = try apply(.focus(inactiveFloating), to: world).get()
+        let next = try apply(.windowFocusedExternally(inactiveFloating), to: world).get()
 
         #expect(next.spaces[activeSpace]?.focused == activeFloating)
         #expect(next.spaces[inactiveSpace]?.focused == inactiveFloating)
@@ -459,55 +450,7 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        #expect(apply(.focusCycle(.next), to: world) == .failure(.windowNotFound(activeTiled)))
-    }
-
-    @Test("Directional focus fallback stays inside active Space windows")
-    func directionalFocusFallbackStaysInsideActiveSpaceWindows() throws {
-        let display = DisplayID(raw: 1)
-        let activeSpace = SpaceID(raw: 1)
-        let inactiveSpace = SpaceID(raw: 2)
-        let source = WindowID(raw: 10)
-        let activeRight = WindowID(raw: 11)
-        let inactiveRight = WindowID(raw: 20)
-        let world = World(
-            displays: [display: displayInfo(display, slot: 0, x: 0)],
-            activeSpace: activeSpace,
-            spaces: [
-                activeSpace: SpaceState(
-                    id: activeSpace,
-                    displays: [
-                        display: DisplaySpaceState(displayID: display, tree: .void, floating: [source, activeRight])
-                    ],
-                    focused: source
-                ),
-                inactiveSpace: SpaceState(
-                    id: inactiveSpace,
-                    displays: [
-                        display: DisplaySpaceState(displayID: display, tree: .void, floating: [inactiveRight])
-                    ],
-                    focused: inactiveRight
-                )
-            ],
-            windows: [
-                source: metadata(source, x: 100, y: 0),
-                activeRight: metadata(activeRight, x: 500, y: 0),
-                inactiveRight: metadata(inactiveRight, x: 200, y: 0)
-            ],
-            windowDisplay: [
-                source: display,
-                activeRight: display,
-                inactiveRight: display
-            ],
-            windowConstraints: [:],
-            pendingRules: [:],
-            config: .default
-        )
-
-        let next = try apply(.focusDirection(.right), to: world).get()
-
-        #expect(next.spaces[activeSpace]?.focused == activeRight)
-        #expect(next.spaces[inactiveSpace]?.focused == inactiveRight)
+        #expect(cycledFocusTarget(in: world, direction: .next) == nil)
     }
 
     @Test("Shuffle reset layouts all resizable windows as quarter-screen frames")
@@ -552,7 +495,7 @@ struct ApplyCommandTests {
         )
 
         var generator = SeededGenerator(seed: 1)
-        let layout = try shuffledResetLayout(in: world, using: &generator).get()
+        let layout = try shuffledResetLayout(for: space, in: world, using: &generator).get()
 
         #expect(Set(layout.tiled.keys) == [first, second, third, fourth])
         for frame in layout.tiled.values {
@@ -602,7 +545,7 @@ struct ApplyCommandTests {
             config: .default
         )
 
-        let layout = try cascadeResetLayout(in: world).get()
+        let layout = try cascadeResetLayout(for: space, in: world).get()
 
         #expect(layout.tiled[first] == CGRect(x: 0, y: 0, width: 500, height: 400))
         #expect(layout.tiled[second] == CGRect(x: 32, y: 32, width: 500, height: 400))

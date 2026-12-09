@@ -8,12 +8,6 @@ public func apply(_ command: Command, to world: World) -> Result<World, CommandE
         return applyCenter(windowID, to: world)
     case .eject(let windowID):
         return applyEject(windowID, to: world)
-    case .focusDirection(let direction):
-        return applyFocusDirection(direction, to: world)
-    case .focusCycle(let direction):
-        return applyFocusCycle(direction, to: world)
-    case .focus(let windowID):
-        return applyFocus(windowID, to: world)
     case .swapInTree(let windowID, let direction):
         return applySwap(windowID, direction: direction, to: world)
     case .resizeSplit(let windowID, let direction, let delta):
@@ -26,12 +20,8 @@ public func apply(_ command: Command, to world: World) -> Result<World, CommandE
         return applyMoveToNextDisplay(windowID, to: world)
     case .dropAtZone(let windowID, let displayID, let zoneID):
         return applyDropAtZone(windowID, displayID: displayID, zoneID: zoneID, to: world)
-    case .resetLayout:
-        return .success(resetTilingState(in: world))
     case .windowFocusedExternally(let windowID):
         return applyExternalFocus(windowID, to: world)
-    case .windowConstraintObserved(let windowID, let constraints):
-        return .success(recordObservedConstraints(constraints, for: windowID, in: world))
     case .windowOpened(let metadata):
         return .success(worldByOpeningWindow(metadata, in: world))
     case .windowClosed(let windowID):
@@ -163,96 +153,6 @@ private func applyMoveToNextDisplay(_ windowID: WindowID, to world: World) -> Re
         return .failure(.displayNotFound(currentDisplayID))
     }
     return applyRetile(windowID, displayID: targetDisplayID, insertion: .center, to: world)
-}
-
-private func applyFocus(_ windowID: WindowID, to world: World) -> Result<World, CommandError> {
-    guard world.windows[windowID] != nil else {
-        return .failure(.windowNotFound(windowID))
-    }
-    guard let key = observedWorkspaceKey(forVisibleWindow: windowID, in: world)
-        ?? workspaceKey(forWindow: windowID, in: world)
-    else {
-        return .failure(.activeSpaceUnavailable)
-    }
-
-    let space = world.spaces[key.spaceID] ?? SpaceState(id: key.spaceID, displays: [:], focused: nil)
-
-    return .success(World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: world.spaces.setting(
-            key.spaceID,
-            to: SpaceState(id: key.spaceID, displays: space.displays, focused: windowID)
-        ),
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace.setting(windowID, to: key.spaceID),
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
-    ))
-}
-
-private func applyFocusDirection(_ direction: Direction, to world: World) -> Result<World, CommandError> {
-    guard let focusedWindowID = world.activeSpace
-        .flatMap({ world.spaces[$0]?.focused })
-        ?? activeWorkspaceKeys(in: world)
-            .compactMap({ world.spaces[$0.spaceID]?.focused })
-            .first
-    else {
-        return .failure(.activeSpaceUnavailable)
-    }
-    guard world.windows[focusedWindowID] != nil else {
-        return .failure(.windowNotFound(focusedWindowID))
-    }
-    guard let key = observedWorkspaceKey(forVisibleWindow: focusedWindowID, in: world)
-        ?? workspaceKey(forWindow: focusedWindowID, in: world)
-    else {
-        return .failure(.activeSpaceUnavailable)
-    }
-
-    let currentLayout: Layout
-    switch workspaceLayout(for: key, in: world) {
-    case .success(let layout):
-        currentLayout = layout
-    case .failure(let unsatisfiable):
-        return .failure(.layoutUnsatisfiable(unsatisfiable))
-    }
-    let targetWindowID = focusTarget(in: currentLayout, from: focusedWindowID, direction: direction)
-        ?? focusTarget(
-            windows: activeLayoutWindows(in: currentLayout, world: world),
-            from: focusedWindowID,
-            direction: direction
-        )
-    guard let targetWindowID else {
-        return .failure(.noNeighbor(direction))
-    }
-    return applyFocus(targetWindowID, to: world)
-}
-
-private func applyFocusCycle(_ direction: FocusCycleDirection, to world: World) -> Result<World, CommandError> {
-    let focusedWindowID = world.activeSpace
-        .flatMap { world.spaces[$0]?.focused }
-        ?? activeWorkspaceKeys(in: world).compactMap { world.spaces[$0.spaceID]?.focused }.first
-    let floatingWindows = focusCycleWindows(in: world, focusedWindowID: focusedWindowID)
-    guard let targetWindowID = focusCycleTarget(
-        windows: floatingWindows,
-        from: focusedWindowID,
-        direction: direction
-    ) else {
-        guard let focusedWindowID else {
-            return .failure(.noFocusedWindow)
-        }
-        return .failure(.windowNotFound(focusedWindowID))
-    }
-    return applyFocus(targetWindowID, to: world)
-}
-
-private func activeLayoutWindows(in layout: Layout, world: World) -> [WindowMetadata] {
-    let activeWindowIDs = Set(layout.tiled.keys).union(layout.floatingZOrder)
-    return activeWindowIDs.compactMap { world.windows[$0] }
 }
 
 private func nextDisplayID(after currentDisplayID: DisplayID, in displays: [DisplayID: DisplayInfo]) -> DisplayID? {
@@ -622,56 +522,6 @@ private func commandError(from error: TreeSubtreeInsertError) -> CommandError {
     }
 }
 
-public func resetTilingState(in world: World) -> World {
-    let spaces = world.spaces.mapValues { space in
-        let displays = space.displays.mapValues { displayState in
-            DisplaySpaceState(displayID: displayState.displayID, tree: .void, floating: [])
-        }
-        return SpaceState(id: space.id, displays: displays, focused: nil)
-    }
-
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: [:],
-        pendingRules: [:],
-        config: world.config
-    )
-}
-
-public func resetActiveSpaceTilingState(in world: World) -> World {
-    let activeKeys = activeWorkspaceKeys(in: world)
-    guard !activeKeys.isEmpty else { return world }
-
-    let activeWindowIDs = activeSpaceWindowIDs(in: world)
-    let spaces = activeKeys.reduce(world.spaces) { spaces, key in
-        guard let space = spaces[key.spaceID] else { return spaces }
-        let displayStates = resetDisplay(key.displayID, in: space.displays)
-        return spaces.setting(key.spaceID, to: SpaceState(id: space.id, displays: displayStates, focused: nil))
-    }
-    let activeOnlyWindowIDs = activeWindowIDs.subtracting(trackedWindowIDs(in: spaces))
-
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace.filter { !activeOnlyWindowIDs.contains($0.key) },
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints.filter { !activeOnlyWindowIDs.contains($0.key) },
-        pendingRules: world.pendingRules.filter { !activeOnlyWindowIDs.contains($0.key) },
-        config: world.config
-    )
-}
-
 public func resetSpaceTilingState(_ spaceID: SpaceID, in world: World) -> World {
     guard let space = world.spaces[spaceID] else { return world }
     let affectedWindowIDs = windowIDs(in: space)
@@ -910,17 +760,6 @@ private func worldBySettingConfig(_ config: Config, in world: World) -> World {
         windowConstraints: world.windowConstraints,
         pendingRules: world.pendingRules,
         config: config
-    )
-}
-
-private func resetDisplay(
-    _ displayID: DisplayID,
-    in displays: [DisplayID: DisplaySpaceState]
-) -> [DisplayID: DisplaySpaceState] {
-    guard let displayState = displays[displayID] else { return displays }
-    return displays.setting(
-        displayID,
-        to: DisplaySpaceState(displayID: displayState.displayID, tree: .void, floating: [])
     )
 }
 

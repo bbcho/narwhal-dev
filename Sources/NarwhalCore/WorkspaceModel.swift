@@ -41,12 +41,6 @@ public func activeObservedVisibleWindowIDs(in world: World) -> Set<WindowID> {
     }
 }
 
-public func activeSpaceWindowIDs(in world: World) -> Set<WindowID> {
-    activeWorkspaceKeys(in: world).reduce(Set<WindowID>()) { result, key in
-        result.union(workspaceWindowIDs(key, in: world))
-    }
-}
-
 public func sanitizedFloatingIDs(in displayState: DisplaySpaceState) -> [WindowID] {
     let tiled = Set(occupiedWindows(in: displayState.tree))
     return displayState.floating

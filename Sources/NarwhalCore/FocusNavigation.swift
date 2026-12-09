@@ -36,14 +36,6 @@ private func focusTarget(in frames: [WindowID: CGRect], from focused: WindowID, 
         .windowID
 }
 
-public func focusCycleTarget(
-    windows: [WindowMetadata],
-    from focused: WindowID?,
-    direction: FocusCycleDirection
-) -> WindowID? {
-    focusCycleCandidates(windows: windows, from: focused, direction: direction).first
-}
-
 public func focusCycleCandidates(
     windows: [WindowMetadata],
     from focused: WindowID?,

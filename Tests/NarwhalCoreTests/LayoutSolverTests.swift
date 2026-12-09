@@ -447,12 +447,9 @@ struct LayoutSolverTests {
 
         #expect(next.windowConstraints[window] == WindowConstraints(minWidth: 500, minHeight: 350))
 
-        let commandNext = try apply(
-            .windowConstraintObserved(window, WindowConstraints(minWidth: 525, minHeight: 325)),
-            to: next
-        ).get()
+        let widened = recordObservedConstraints(WindowConstraints(minWidth: 525, minHeight: 325), for: window, in: next)
 
-        #expect(commandNext.windowConstraints[window] == WindowConstraints(minWidth: 525, minHeight: 350))
+        #expect(widened.windowConstraints[window] == WindowConstraints(minWidth: 525, minHeight: 350))
     }
 
     @Test("Maximum observations merge to the stricter bound and preserve its anchor")

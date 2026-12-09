@@ -4,23 +4,18 @@ public enum Command: Equatable, Sendable {
     case push(WindowID, Direction)
     case center(WindowID)
     case eject(WindowID)
-    case focusDirection(Direction)
-    case focusCycle(FocusCycleDirection)
-    case focus(WindowID)
     case swapInTree(WindowID, Direction)
     case resizeSplit(WindowID, Direction, delta: Double)
     case balance(SpaceID)
     case toggleFloat(WindowID)
     case moveToNextDisplay(WindowID)
     case dropAtZone(WindowID, DisplayID, ZoneID)
-    case resetLayout
 
     case windowOpened(WindowMetadata)
     case windowClosed(WindowID)
     case windowMovedExternally(WindowID, CGRect)
     case windowResizedExternally(WindowID, CGSize)
     case windowFocusedExternally(WindowID)
-    case windowConstraintObserved(WindowID, WindowConstraints)
     case environmentChanged(EnvironmentSnapshot)
 
     case reloadConfig(Config)
