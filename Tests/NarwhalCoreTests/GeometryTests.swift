@@ -82,8 +82,8 @@ struct GeometryTests {
         let near = CGRect(x: 13, y: 16, width: 304, height: 197)
         let far = CGRect(x: 15, y: 20, width: 300, height: 200)
 
-        #expect(frame.narwhalApproximatelyEquals(near, tolerance: GeometryTolerances.frameWriteSettle))
-        #expect(!frame.narwhalApproximatelyEquals(far, tolerance: GeometryTolerances.frameWriteSettle))
+        #expect(frame.narwhalApproximatelyEquals(near, tolerance: frameWriteSettleTolerance))
+        #expect(!frame.narwhalApproximatelyEquals(far, tolerance: frameWriteSettleTolerance))
         #expect(frame.narwhalArea == 60_000)
         #expect(frame.narwhalIsFinitePositive)
         #expect(!CGRect.null.narwhalIsFinitePositive)

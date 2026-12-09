@@ -42,8 +42,6 @@ public func apply(_ command: Command, to world: World) -> Result<World, CommandE
         return applyExternalResize(windowID, size: size, to: world)
     case .environmentChanged(let snapshot):
         return .success(reconcileEnvironment(snapshot, in: world))
-    case .startupConverge:
-        return .success(world)
     case .reloadConfig(let config):
         return .success(worldBySettingConfig(config, in: world))
     }

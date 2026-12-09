@@ -260,10 +260,10 @@ Do not add a second frame writer, a second mutation queue, or state outside
   same `reconcileEnvironment` production uses), and checks tracking and layout
   invariants after every step. It does not generate zone drops or config
   reloads.
-- Known gap: nine `Command` cases are never applied by production code:
-  `focus`, `focusDirection`, `focusCycle`, `resetLayout`, `startupConverge`,
-  `windowOpened`, `windowClosed`, `windowConstraintObserved`, and
-  `environmentChanged`. Production focus goes through `focusDirectionPlan`,
+- Known gap: eight `Command` cases are never applied by production code:
+  `focus`, `focusDirection`, `focusCycle`, `resetLayout`, `windowOpened`,
+  `windowClosed`, `windowConstraintObserved`, and `environmentChanged`.
+  Production focus goes through `focusDirectionPlan`,
   `focusCycleCandidatePlans` and `focusPlan`
   (`NarwhalAppSupport/CommandPlanningModel.swift`),
   reset through `resetSpaceTilingState`, and window arrivals and departures

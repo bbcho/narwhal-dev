@@ -44,8 +44,7 @@ public struct BundleID: Hashable, Codable, Sendable {
     }
 }
 
-public typealias NarwhalProcessID = Int32
-public typealias ProcessID = NarwhalProcessID
+public typealias ProcessID = Int32
 
 public struct CommandID: Hashable, Codable, Sendable {
     public let raw: String

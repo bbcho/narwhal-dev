@@ -96,9 +96,6 @@ extension AppDelegate {
 
             do {
                 try await Task.sleep(nanoseconds: 150_000_000)
-            } catch is CancellationError {
-                activeSpaceFocusRecoveryDeadline = nil
-                return nil
             } catch {
                 activeSpaceFocusRecoveryDeadline = nil
                 return nil
@@ -159,18 +156,19 @@ extension AppDelegate {
     }
 
     @MainActor
-    func applyPlannedPush(_ result: CommandPlanResult, direction: Direction, retryOnClamp: Bool) async -> Bool {
-        guard let focusedWindowID = result.focusedWindowID else {
-            reporter.error("Push \(direction.rawValue) cannot retry or commit without a focused window")
-            return false
-        }
-        return await applyPlannedLayout(
+    func applyPlannedPush(
+        _ result: CommandPlanResult,
+        windowID: WindowID,
+        direction: Direction,
+        retryOnClamp: Bool
+    ) async -> Bool {
+        await applyPlannedLayout(
             result,
             operation: "Push \(direction.rawValue)",
             persistReason: "push \(direction.rawValue)",
             retryOnClamp: retryOnClamp
         ) {
-            await self.worldActor.planPush(focusedWindowID, direction: direction)
+            await self.worldActor.planPush(windowID, direction: direction)
         }
     }
 
@@ -340,7 +338,10 @@ extension AppDelegate {
             persistReason: "undo",
             retryOnClamp: retryOnClamp
         ) {
-            await self.requireUndoLayoutPlan()
+            self.requiredPlan(
+                await self.worldActor.planUndoLastLayout(),
+                whenNone: .configInvalid("nothing to undo")
+            )
         }
     }
 
@@ -352,79 +353,19 @@ extension AppDelegate {
             persistReason: "redo",
             retryOnClamp: retryOnClamp
         ) {
-            await self.requireRedoLayoutPlan()
+            self.requiredPlan(
+                await self.worldActor.planRedoLastLayout(),
+                whenNone: .configInvalid("nothing to redo")
+            )
         }
     }
 
-    @MainActor
-    func applyPlannedPendingTileRules(
-        _ result: CommandPlanResult,
-        reason: String,
-        retryOnClamp: Bool
-    ) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: "Open rules",
-            persistReason: "open rules \(reason)",
-            retryOnClamp: retryOnClamp
-        ) {
-            await self.requirePendingTileRulePlan()
-        }
-    }
-
-    private func requireUndoLayoutPlan() async -> Result<CommandPlanResult, CommandError> {
-        switch await worldActor.planUndoLastLayout() {
-        case .success(let result?):
-            return .success(result)
-        case .success(nil):
-            return .failure(.configInvalid("nothing to undo"))
-        case .failure(let error):
-            return .failure(error)
-        }
-    }
-
-    private func requireRedoLayoutPlan() async -> Result<CommandPlanResult, CommandError> {
-        switch await worldActor.planRedoLastLayout() {
-        case .success(let result?):
-            return .success(result)
-        case .success(nil):
-            return .failure(.configInvalid("nothing to redo"))
-        case .failure(let error):
-            return .failure(error)
-        }
-    }
-
-    private func requirePendingTileRulePlan() async -> Result<CommandPlanResult, CommandError> {
-        switch await worldActor.planPendingTileRules() {
-        case .success(let result?):
-            return .success(result)
-        case .success(nil):
-            return .failure(.configInvalid("no pending tile rule"))
-        case .failure(let error):
-            return .failure(error)
-        }
-    }
-
-    func replanExternalGeometryAfterClamp(
-        _ result: CommandPlanResult
-    ) async -> Result<CommandPlanResult, CommandError> {
-        await worldActor.replanExternalGeometryAfterClamp(result)
-    }
-
-    @MainActor
-    func applyPlannedBalance(
-        _ result: CommandPlanResult,
-        operation: String,
-        persistReason: String,
-        retryOnClamp: Bool,
-        replanAfterClamp: @escaping () async -> Result<CommandPlanResult, CommandError>
-    ) async -> Bool {
-        await applyPlannedLayout(
-            result,
-            operation: operation,
-            persistReason: persistReason,
-            retryOnClamp: retryOnClamp
-        ) { await replanAfterClamp() }
+    /// A replan that finds nothing to do fails the operation already under way.
+    func requiredPlan(
+        _ planned: Result<CommandPlanResult?, CommandError>,
+        whenNone missing: CommandError
+    ) -> Result<CommandPlanResult, CommandError> {
+        planned.flatMap { $0.map(Result.success) ?? .failure(missing) }
     }
 
     @MainActor

@@ -202,42 +202,7 @@ public func validateStoredWorld(_ stored: StoredWorld) -> Result<StoredWorld, Re
         }
     }
 
-    for workspace in stored.workspaces ?? [] {
-        for layout in workspace.space.layouts {
-            if let error = validateStoredNode(layout.tree) {
-                return .failure(error)
-            }
-        }
-    }
-    if let activeSpace = stored.activeSpace {
-        for layout in activeSpace.layouts {
-            if let error = validateStoredNode(layout.tree) {
-                return .failure(error)
-            }
-        }
-    }
-
     return .success(stored)
-}
-
-private func validateStoredNode(_ node: StoredNode) -> RestoreError? {
-    switch node {
-    case .void, .leaf:
-        return nil
-    case .split(let split):
-        guard split.cells.count >= 2 else {
-            return .invalidStoredWorld("StoredSplit needs >= 2 cells")
-        }
-        for cell in split.cells {
-            guard cell.weight.isFinite, cell.weight > 0 else {
-                return .invalidStoredWorld("StoredCell weight must be finite and > 0")
-            }
-            if let error = validateStoredNode(cell.node) {
-                return error
-            }
-        }
-        return nil
-    }
 }
 
 /// `deferredSpaces` are stored Spaces not yet visible since restore; they are
@@ -1030,7 +995,7 @@ private func makeStoredCell(weight: Double, node: StoredNode) -> StoredCell {
     case .success(let cell):
         return cell
     case .failure(let error):
-        preconditionFailure("Unreachable — validateStoredWorld must run before restoreNode (\(error))")
+        preconditionFailure("Unreachable — copied from a valid Cell (\(error))")
     }
 }
 
@@ -1039,7 +1004,7 @@ private func makeStoredSplit(axis: Axis, cells: [StoredCell]) -> StoredSplit {
     case .success(let split):
         return split
     case .failure(let error):
-        preconditionFailure("Unreachable — validateStoredWorld must run before restoreNode (\(error))")
+        preconditionFailure("Unreachable — copied from a valid Split (\(error))")
     }
 }
 
@@ -1048,7 +1013,7 @@ private func makeCell(weight: Double, node: Node) -> Cell {
     case .success(let cell):
         return cell
     case .failure(let error):
-        preconditionFailure("Unreachable — validateStoredWorld must run before restoreNode (\(error))")
+        preconditionFailure("Unreachable — copied from a valid StoredCell (\(error))")
     }
 }
 
@@ -1057,7 +1022,7 @@ private func makeSplit(axis: Axis, cells: [Cell]) -> Split {
     case .success(let split):
         return split
     case .failure(let error):
-        preconditionFailure("Unreachable — validateStoredWorld must run before restoreNode (\(error))")
+        preconditionFailure("Unreachable — copied from a valid StoredSplit (\(error))")
     }
 }
 

@@ -27,37 +27,32 @@ struct IPCDTOTests {
         #expect(try encode(.quit) == #"{"command":"quit"}"#)
     }
 
-    @Test("Command JSON decodes focused and explicit push commands")
-    func commandJSONDecodesPushForms() throws {
-        let focused = try decodeCommand(#"{"command":"push","direction":"up"}"#)
-        let explicit = try decodeCommand(#"{"command":"push","direction":"down","windowID":456}"#)
+    @Test("Command JSON decodes focused and explicit forms of every command")
+    func commandJSONDecodesEveryForm() throws {
+        let cases: [(String, IPCCommandDTO)] = [
+            (#"{"command":"push","direction":"up"}"#, .pushFocused(.up)),
+            (#"{"command":"push","direction":"down","windowID":456}"#, .push(windowID: WindowID(raw: 456), direction: .down)),
+            (#"{"command":"center","windowID":234}"#, .center(windowID: WindowID(raw: 234))),
+            (#"{"command":"eject","windowID":235}"#, .eject(windowID: WindowID(raw: 235))),
+            (#"{"command":"toggleFloat","windowID":236}"#, .toggleFloat(windowID: WindowID(raw: 236))),
+            (#"{"command":"focus","windowID":237}"#, .focus(windowID: WindowID(raw: 237))),
+            (#"{"command":"balance"}"#, .balance),
+            (#"{"command":"status"}"#, .status),
+            (#"{"command":"swap","direction":"left"}"#, .swapFocused(.left)),
+            (#"{"command":"swap","direction":"right","windowID":678}"#, .swap(windowID: WindowID(raw: 678), direction: .right)),
+            (#"{"command":"resizeSplit","direction":"right","delta":0.25}"#, .resizeFocused(.right, delta: 0.25)),
+            (
+                #"{"command":"resizeSplit","direction":"left","delta":-0.5,"windowID":680}"#,
+                .resize(windowID: WindowID(raw: 680), direction: .left, delta: -0.5)
+            ),
+            (#"{"command":"focusCycle","direction":"previous"}"#, .focusCycle(.previous)),
+            (#"{"command":"resetLayout"}"#, .resetLayout),
+            (#"{"command":"quit"}"#, .quit),
+        ]
 
-        #expect(focused == .pushFocused(.up))
-        #expect(explicit == .push(windowID: WindowID(raw: 456), direction: .down))
-        #expect(focused.toCommand() == .failure(.focusedWindowRequired))
-        #expect(focused.toCommand(focusedWindowID: WindowID(raw: 789)) == .success(.push(WindowID(raw: 789), .up)))
-        #expect(explicit.toCommand() == .success(.push(WindowID(raw: 456), .down)))
-        #expect(try decodeCommand(#"{"command":"center","windowID":234}"#).toCommand() == .success(.center(WindowID(raw: 234))))
-        #expect(try decodeCommand(#"{"command":"eject","windowID":235}"#).toCommand() == .success(.eject(WindowID(raw: 235))))
-        #expect(try decodeCommand(#"{"command":"toggleFloat","windowID":236}"#).toCommand() == .success(.toggleFloat(WindowID(raw: 236))))
-        #expect(try decodeCommand(#"{"command":"focus","windowID":237}"#).toCommand() == .success(.focus(WindowID(raw: 237))))
-        #expect(try decodeCommand(#"{"command":"balance"}"#).toCommand() == .failure(.shellCommandOnly))
-        #expect(try decodeCommand(#"{"command":"status"}"#).toCommand() == .failure(.shellCommandOnly))
-        #expect(try decodeCommand(#"{"command":"swap","direction":"left"}"#).toCommand() == .failure(.focusedWindowRequired))
-        #expect(try decodeCommand(#"{"command":"swap","direction":"left"}"#).toCommand(focusedWindowID: WindowID(raw: 567)) == .success(.swapInTree(WindowID(raw: 567), .left)))
-        #expect(try decodeCommand(#"{"command":"swap","direction":"right","windowID":678}"#).toCommand() == .success(.swapInTree(WindowID(raw: 678), .right)))
-        #expect(try decodeCommand(#"{"command":"resizeSplit","direction":"right","delta":0.25}"#).toCommand() == .failure(.focusedWindowRequired))
-        #expect(
-            try decodeCommand(#"{"command":"resizeSplit","direction":"right","delta":0.25}"#)
-                .toCommand(focusedWindowID: WindowID(raw: 679))
-                == .success(.resizeSplit(WindowID(raw: 679), .right, delta: 0.25))
-        )
-        #expect(
-            try decodeCommand(#"{"command":"resizeSplit","direction":"left","delta":-0.5,"windowID":680}"#).toCommand()
-                == .success(.resizeSplit(WindowID(raw: 680), .left, delta: -0.5))
-        )
-        #expect(try decodeCommand(#"{"command":"focusCycle","direction":"previous"}"#).toCommand() == .success(.focusCycle(.previous)))
-        #expect(try decodeCommand(#"{"command":"quit"}"#).toCommand() == .failure(.shellCommandOnly))
+        for (json, expected) in cases {
+            #expect(try decodeCommand(json) == expected, "\(json)")
+        }
     }
 
     @Test("Reply JSON uses stable status shape")

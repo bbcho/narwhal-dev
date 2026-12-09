@@ -289,9 +289,6 @@ public struct EnvironmentSnapshot: Equatable, Sendable {
     }
 
     public var hasLowTopologyCoverage: Bool {
-        topologyQuality == .managedDisplaySpaces
-            && observedWindowCount > 0
-            && mappedWindowCount < observedWindowCount
-            && topologyCoverageRatio < 0.80
+        topologyQuality == .managedDisplaySpaces && topologyCoverageRatio < 0.80
     }
 }

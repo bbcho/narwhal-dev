@@ -135,7 +135,7 @@ extension AppDelegate {
 
         switch await worldActor.planBalanceActiveSpace() {
         case .success(let result):
-            if await applyPlannedBalance(
+            if await applyPlannedLayout(
                 result,
                 operation: operation,
                 persistReason: persistReason,
@@ -222,7 +222,12 @@ extension AppDelegate {
             applyFailureMessage: "Push \(direction.rawValue) layout write failed; see NarwhalApp log",
             plan: { await self.worldActor.planPush(windowID, direction: direction) },
             apply: { result in
-                await self.applyPlannedPush(result, direction: direction, retryOnClamp: true)
+                await self.applyPlannedPush(
+                    result,
+                    windowID: windowID,
+                    direction: direction,
+                    retryOnClamp: true
+                )
             }
         )
     }

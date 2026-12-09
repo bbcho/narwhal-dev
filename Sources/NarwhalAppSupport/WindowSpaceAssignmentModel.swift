@@ -58,10 +58,3 @@ public func selectedWindowSpace(
     }
     return candidateSpaces.sorted { $0.raw < $1.raw }.first
 }
-
-public func displayContaining(
-    frame: CGRect,
-    displays: [DisplayID: DisplayInfo]
-) -> DisplayID? {
-    displayContainingFrame(frame, displays: displays)
-}

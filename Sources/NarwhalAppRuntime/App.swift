@@ -188,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reporter.info("NarwhalApp started")
         reporter.info("Log file: \(StartupReporter.defaultLogPath)")
 
-        guard configureRestoreManagerOrTerminate() else { return }
+        configureRestoreManagerOrTerminate()
 
         switch startupArguments.command {
         case .checkConfig:
@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         restoreWarning = nil
-        guard await loadRestoreState(using: environment.snapshot) else { return }
+        await loadRestoreState(using: environment.snapshot)
         if let focused {
             await worldActor.recordExternalFocus(focused.id)
             updateFocusBorder(for: focused)

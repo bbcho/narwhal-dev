@@ -1,5 +1,7 @@
 import CoreGraphics
 
+private let externalResizeDirectionTolerance: CGFloat = 1
+
 public enum VisiblePartitionResizeError: Error, Equatable, Sendable {
     case windowNotFound(WindowID)
     case ambiguousChangedEdges
@@ -221,7 +223,7 @@ private func changedEdges(from oldFrame: CGRect, to newFrame: CGRect) -> [EdgeCh
     let significantEdges = edges.filter { abs($0.1 - $0.2) > frameWriteSettleTolerance }
     let tolerance = significantEdges.count == 1
         ? frameWriteSettleTolerance
-        : GeometryTolerances.externalResizeDirection
+        : externalResizeDirectionTolerance
     return edges.compactMap { direction, oldValue, newValue in
         abs(oldValue - newValue) > tolerance ? EdgeChange(direction: direction) : nil
     }

@@ -219,7 +219,7 @@ extension AppDelegate {
                 showFocusBorder: snapshot != nil,
                 preserving: preservedFrames
             ) {
-                await self.replanExternalGeometryAfterClamp(result)
+                await self.worldActor.replanExternalGeometryAfterClamp(result)
             }
             if let snapshot {
                 await updateFocusBorderFromWorld(windowID: snapshot.id)
@@ -477,31 +477,32 @@ extension AppDelegate {
     }
 
     func currentLayoutRetryPlan() async -> Result<CommandPlanResult, CommandError> {
-        switch await worldActor.planCurrentLayout() {
-        case .success(let result?):
-            return .success(result)
-        case .success(nil):
-            return .failure(.activeSpaceUnavailable)
-        case .failure(let error):
-            return .failure(error)
-        }
+        requiredPlan(await worldActor.planCurrentLayout(), whenNone: .activeSpaceUnavailable)
     }
 
     @MainActor
-    @discardableResult
-    func applyPendingTileRulesLocked(reason: String) async -> Bool {
-        guard !isPaused else { return false }
-        guard AccessibilityTrust.current(prompt: false).isTrusted else { return false }
+    func applyPendingTileRulesLocked(reason: String) async {
+        guard !isPaused else { return }
+        guard AccessibilityTrust.current(prompt: false).isTrusted else { return }
 
         switch await worldActor.planPendingTileRules() {
         case .success(nil):
-            return false
+            return
         case .success(let result?):
-            return await applyPlannedPendingTileRules(result, reason: reason, retryOnClamp: true)
+            _ = await applyPlannedLayout(
+                result,
+                operation: "Open rules",
+                persistReason: "open rules \(reason)",
+                retryOnClamp: true
+            ) {
+                self.requiredPlan(
+                    await self.worldActor.planPendingTileRules(),
+                    whenNone: .configInvalid("no pending tile rule")
+                )
+            }
         case .failure(let error):
             reporter.error("Open rules rejected by core (\(reason)): \(error.message)")
             showOperatorFeedback("Open rules failed: \(error.message)", tone: .error)
-            return false
         }
     }
 

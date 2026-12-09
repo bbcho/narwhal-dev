@@ -114,23 +114,6 @@ struct WindowSpaceAssignmentModelTests {
         ])
     }
 
-    @Test("Display containing chooses largest intersection before nearest center fallback")
-    func displayContainingChoosesLargestIntersectionBeforeNearestCenterFallback() {
-        let displays = displaysFixture()
-
-        let largestIntersection = displayContaining(
-            frame: CGRect(x: 900, y: 100, width: 300, height: 200),
-            displays: displays
-        )
-        let offscreenNearestRight = displayContaining(
-            frame: CGRect(x: 1900, y: 100, width: 100, height: 100),
-            displays: displays
-        )
-
-        #expect(largestIntersection == DisplayID(raw: 2))
-        #expect(offscreenNearestRight == DisplayID(raw: 2))
-    }
-
     private func displaysFixture() -> [DisplayID: DisplayInfo] {
         [
             DisplayID(raw: 1): DisplayInfo(

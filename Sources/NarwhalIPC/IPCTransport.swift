@@ -150,11 +150,7 @@ public final class IPCClient {
 
     public func send(_ command: IPCCommandDTO) throws -> IPCReplyDTO {
         try connect()
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        var request = try encoder.encode(command)
-        request.append(0x0A)
-        return try sendRawLine(request)
+        return try sendRawLine(encodeLine(command))
     }
 
     func sendRawLine(_ request: Data) throws -> IPCReplyDTO {
@@ -301,11 +297,12 @@ public final class IPCServer: @unchecked Sendable {
                 }
             }
             let boundMetadata = try ipcPathMetadata(at: socketPath)
-            socketIdentity = try reclaimableSocketIdentity(
+            let boundIdentity = try reclaimableSocketIdentity(
                 path: socketPath,
                 metadata: boundMetadata,
                 expectedUID: Darwin.getuid()
             ).get()
+            socketIdentity = boundIdentity
             guard Darwin.chmod(socketPath, S_IRUSR | S_IWUSR) == 0 else {
                 throw IPCTransportError.chmodFailed(path: socketPath, errno: errno)
             }
@@ -313,12 +310,9 @@ public final class IPCServer: @unchecked Sendable {
                 throw IPCTransportError.listenFailed(errno: errno)
             }
             beforePublishStartedResources()
-            guard let socketIdentity else {
-                throw IPCTransportError.unsafeSocketPath(path: socketPath)
-            }
             state.start(resources: IPCServerResources(
                 socketPath: socketPath,
-                socketIdentity: socketIdentity,
+                socketIdentity: boundIdentity,
                 socketFD: createdSocketFD,
                 lockFD: lockFD
             ))
@@ -428,7 +422,7 @@ public final class IPCServer: @unchecked Sendable {
                     deadline: Date().addingTimeInterval(ioTimeout)
                 ) else { return }
                 let reply = reply(for: requestData)
-                let encoded = try encodeReplyLine(reply)
+                let encoded = try encodeLine(reply)
                 try writeAll(encoded, to: clientFD)
             } catch IPCTransportError.lineTooLong {
                 let reply = IPCReplyDTO.error(
@@ -436,7 +430,7 @@ public final class IPCServer: @unchecked Sendable {
                     code: "line_too_long",
                     message: "IPC command exceeded \(maxLineBytes) bytes"
                 )
-                if let encoded = try? encodeReplyLine(reply) {
+                if let encoded = try? encodeLine(reply) {
                     try? writeAll(encoded, to: clientFD)
                 }
                 return
@@ -611,10 +605,10 @@ private func socketTimeval(_ timeout: TimeInterval) -> timeval {
     return timeval(tv_sec: Int(seconds), tv_usec: Int32(microseconds.rounded()))
 }
 
-private func encodeReplyLine(_ reply: IPCReplyDTO) throws -> Data {
+private func encodeLine(_ value: some Encodable) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
-    var data = try encoder.encode(reply)
+    var data = try encoder.encode(value)
     data.append(0x0A)
     return data
 }

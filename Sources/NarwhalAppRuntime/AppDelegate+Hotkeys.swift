@@ -123,8 +123,6 @@ extension AppDelegate {
         while spaceTransitionPreservation.isPreservingSpaceLayouts && Date() < deadline {
             do {
                 try await Task.sleep(nanoseconds: 50_000_000)
-            } catch is CancellationError {
-                return false
             } catch {
                 return false
             }
@@ -302,7 +300,12 @@ extension AppDelegate {
 
         switch await worldActor.planPush(context.id, direction: direction) {
         case .success(let result):
-            return await applyPlannedPush(result, direction: direction, retryOnClamp: true)
+            return await applyPlannedPush(
+                result,
+                windowID: context.id,
+                direction: direction,
+                retryOnClamp: true
+            )
         case .failure(let error):
             reporter.error("Push \(direction.rawValue) rejected by core: \(error.message)")
             showOperatorFeedback("Push failed: \(error.message)", tone: .error)
@@ -507,7 +510,7 @@ extension AppDelegate {
 
         switch await worldActor.planBalanceWorkspace(containing: context.id) {
         case .success(let result):
-            return await applyPlannedBalance(
+            return await applyPlannedLayout(
                 result,
                 operation: operation,
                 persistReason: "balance",

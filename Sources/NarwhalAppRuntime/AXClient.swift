@@ -298,33 +298,6 @@ struct AXClient {
         }
     }
 
-    func visibleWindowIDs() -> Result<Set<WindowID>, AXClientError> {
-        guard
-            let windows = CGWindowListCopyWindowInfo(
-                [.optionOnScreenOnly, .excludeDesktopElements],
-                kCGNullWindowID
-            ) as? [[String: Any]]
-        else {
-            return .failure(.visibleWindowListUnavailable)
-        }
-
-        let ids: Set<WindowID> = Set(windows.compactMap { window in
-            guard
-                let layer = window[kCGWindowLayer as String] as? Int,
-                let ownerPID = window[kCGWindowOwnerPID as String] as? pid_t,
-                let number = window[kCGWindowNumber as String] as? CGWindowID,
-                let boundsDictionary = window[kCGWindowBounds as String] as? NSDictionary,
-                let frame = CGRect(dictionaryRepresentation: boundsDictionary),
-                inventoryFilter.accepts(layer: layer, ownerPID: ownerPID, frame: frame)
-            else {
-                return nil
-            }
-            return WindowID(raw: number)
-        })
-
-        return .success(ids)
-    }
-
     private func raisedVisibilityDecision(for target: WindowID) -> Result<WindowStackVisibilityDecision, AXClientError> {
         guard
             let windows = CGWindowListCopyWindowInfo(
@@ -884,7 +857,7 @@ struct AXClient {
     @MainActor
     private func setFrame(
         _ initialElement: AXUIElement,
-        matching metadata: WindowMetadata?,
+        matching metadata: WindowMetadata,
         to frame: CGRect
     ) async -> AXFrameWriteOutcome {
         var processID = pid_t(0)
@@ -908,7 +881,7 @@ struct AXClient {
     @MainActor
     private func writeFrame(
         _ initialElement: AXUIElement,
-        matching metadata: WindowMetadata?,
+        matching metadata: WindowMetadata,
         to frame: CGRect
     ) async -> AXFrameWriteOutcome {
         var element = initialElement
@@ -1006,14 +979,13 @@ struct AXClient {
     @MainActor
     private func retryingInvalidWindowElement(
         _ element: AXUIElement,
-        matching metadata: WindowMetadata?,
+        matching metadata: WindowMetadata,
         write: (AXUIElement) -> Result<Void, AXClientError>
     ) async -> Result<AXUIElement, AXClientError> {
         switch write(element) {
         case .success:
             return .success(element)
         case .failure(let error) where axFrameWriteRequiresElementRefresh(error):
-            guard let metadata else { return .failure(error) }
             switch await windowElement(matching: metadata) {
             case .success(let refreshed):
                 return write(refreshed).map { refreshed }

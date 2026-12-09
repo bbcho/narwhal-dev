@@ -46,45 +46,6 @@ public struct DesiredLayout: Equatable, Sendable {
     }
 }
 
-public struct CommandEffects: Equatable, Sendable {
-    public let desiredLayout: DesiredLayout?
-    public let focus: WindowID?
-    public let raises: [WindowID]
-    public let focusBorder: FocusBorderEffect?
-    public let persistRestore: Bool
-    public let configChanged: Config?
-
-    public init(
-        desiredLayout: DesiredLayout?,
-        focus: WindowID?,
-        raises: [WindowID],
-        focusBorder: FocusBorderEffect?,
-        persistRestore: Bool,
-        configChanged: Config?
-    ) {
-        self.desiredLayout = desiredLayout
-        self.focus = focus
-        self.raises = raises
-        self.focusBorder = focusBorder
-        self.persistRestore = persistRestore
-        self.configChanged = configChanged
-    }
-
-    public static let none = CommandEffects(
-        desiredLayout: nil,
-        focus: nil,
-        raises: [],
-        focusBorder: nil,
-        persistRestore: false,
-        configChanged: nil
-    )
-}
-
-public enum FocusBorderEffect: Equatable, Sendable {
-    case show(FocusBorderTarget)
-    case hide
-}
-
 public struct FocusBorderTarget: Equatable, Sendable {
     public let windowID: WindowID
     public let frame: CGRect
