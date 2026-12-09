@@ -5,6 +5,9 @@ public enum EnvironmentRefreshReason: Equatable, CustomStringConvertible, Sendab
     case displaySettled
     case spaceSettled
     case spaceTransitionEnded
+    /// Follows a finished Space switch: tiles laid out while that Space was
+    /// hidden may predate a display change, so they are re-fitted.
+    case spaceRefit
     case tiledBorderTargetMismatch(WindowID)
     case windowRestored(WindowID)
 
@@ -22,6 +25,8 @@ public enum EnvironmentRefreshReason: Equatable, CustomStringConvertible, Sendab
             return "space settled"
         case .spaceTransitionEnded:
             return "space transition ended"
+        case .spaceRefit:
+            return "space refit"
         case .tiledBorderTargetMismatch(let id):
             return "tiled border target mismatch \(id.description)"
         case .windowRestored(let id):
@@ -161,6 +166,7 @@ public struct EnvironmentRefreshPolicy: Equatable, Sendable {
     public let persistRestore: Bool
     public let applyPendingTileRules: Bool
     public let scheduleDeferredCleanup: Bool
+    public let scheduleSpaceRefit: Bool
     public let reflowTiledLayout: Bool
 
     fileprivate init(
@@ -169,6 +175,7 @@ public struct EnvironmentRefreshPolicy: Equatable, Sendable {
         persistRestore: Bool,
         applyPendingTileRules: Bool,
         scheduleDeferredCleanup: Bool,
+        scheduleSpaceRefit: Bool,
         reflowTiledLayout: Bool
     ) {
         self.preserveSpaceLayouts = preserveSpaceLayouts
@@ -176,6 +183,7 @@ public struct EnvironmentRefreshPolicy: Equatable, Sendable {
         self.persistRestore = persistRestore
         self.applyPendingTileRules = applyPendingTileRules
         self.scheduleDeferredCleanup = scheduleDeferredCleanup
+        self.scheduleSpaceRefit = scheduleSpaceRefit
         self.reflowTiledLayout = reflowTiledLayout
     }
 }
@@ -204,6 +212,8 @@ public func environmentRefreshPolicy(
         persistRestore: !preserveSpaceLayouts && !reasons.contains(.displaySettled),
         applyPendingTileRules: !preserveSpaceLayouts,
         scheduleDeferredCleanup: reasons.contains(.displayChanged),
-        reflowTiledLayout: displayTopologySettled || (windowRestored && !preserveSpaceLayouts)
+        scheduleSpaceRefit: reasons.contains(.spaceTransitionEnded),
+        reflowTiledLayout: displayTopologySettled
+            || ((windowRestored || reasons.contains(.spaceRefit)) && !preserveSpaceLayouts)
     )
 }

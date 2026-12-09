@@ -345,6 +345,66 @@ struct RestoreTests {
         #expect(resaved.workspaces == stored.workspaces)
     }
 
+    @Test("Spaces with no tiles and no floating windows are not saved")
+    func emptySpacesAreNotSaved() throws {
+        let display = DisplayID(raw: 10)
+        let tiledSpace = SpaceID(raw: 1)
+        let floatingSpace = SpaceID(raw: 2)
+        let emptySpace = SpaceID(raw: 3)
+        let clearedSpace = SpaceID(raw: 4)
+        let editor = WindowID(raw: 101)
+        let notes = WindowID(raw: 102)
+        func space(_ id: SpaceID, tree: Node, floating: [WindowID]) -> SpaceState {
+            SpaceState(
+                id: id,
+                displays: [display: DisplaySpaceState(displayID: display, tree: tree, floating: floating)],
+                focused: nil
+            )
+        }
+        let world = World(
+            displays: [display: displayInfo(display, slot: 0, x: 0, width: 1200)],
+            activeSpace: emptySpace,
+            spaces: [
+                tiledSpace: space(tiledSpace, tree: pushIntoTree(editor, .left, .void), floating: []),
+                floatingSpace: space(floatingSpace, tree: .void, floating: [notes]),
+                emptySpace: space(emptySpace, tree: .void, floating: []),
+                clearedSpace: space(clearedSpace, tree: .void, floating: []),
+            ],
+            windows: [
+                editor: metadata(editor, title: "Editor", frame: CGRect(x: 0, y: 0, width: 600, height: 800)),
+                notes: metadata(notes, title: "Notes", frame: CGRect(x: 100, y: 100, width: 400, height: 300)),
+            ],
+            windowDisplay: [editor: display, notes: display],
+            windowConstraints: [:],
+            pendingRules: [:],
+            config: .default
+        )
+        // A layout saved before the user emptied that Space must not come back.
+        let staleRef = storedRef(title: "Old", occurrence: 0, frame: CGRect(x: 0, y: 0, width: 600, height: 800))
+        let staleLayout = StoredSpace(
+            layouts: [StoredDisplayLayout(
+                displaySlot: 0,
+                displayFingerprint: "display-10",
+                tree: .leaf(staleRef),
+                floating: []
+            )],
+            focused: nil
+        )
+
+        let stored = storedWorld(from: world, deferredSpaces: [clearedSpace: staleLayout])
+
+        #expect((stored.workspaces ?? []).map(\.spaceID) == [tiledSpace, floatingSpace])
+        #expect(stored.activeSpace == StoredSpace(
+            layouts: [StoredDisplayLayout(
+                displaySlot: 0,
+                displayFingerprint: "display-10",
+                tree: .void,
+                floating: []
+            )],
+            focused: nil
+        ))
+    }
+
     @Test("An inactive Space's layout is restored the first time that Space is visible")
     func deferredSpaceRestoresWhenVisible() throws {
         let display = DisplayID(raw: 7)

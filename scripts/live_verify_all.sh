@@ -33,7 +33,10 @@ run_phase() {
   local test_status="${PIPESTATUS[0]}"
   set -e
 
-  if grep -Eq 'No matching test cases were run|Test run with 0 tests' "$log_file"; then
+  # SwiftPM prints "Test run with 0 tests" for every test bundle the filter
+  # does not select, so that line is not evidence the phase ran nothing. The
+  # required-suite and passing-run checks below establish that it did.
+  if grep -Eq 'No matching test cases were run' "$log_file"; then
     echo "live_verify_all failed: $label ran no tests" >&2
     exit 1
   fi

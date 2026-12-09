@@ -88,6 +88,11 @@ AXObserverService inventory poll / DisplayObserverService / SpaceClient
 -> WorldActor.refreshEnvironment -> Core reconcileEnvironment -> step 7
 ```
 
+A Space switch preserves layouts while the transition settles. Once it has
+ended, a follow-up `spaceRefit` refresh re-fits the visible Space's tiles to
+the current display, because a display change while that Space was hidden only
+reflowed the Space that was visible then.
+
 Config:
 
 ```text

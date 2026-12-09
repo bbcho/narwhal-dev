@@ -350,7 +350,9 @@ Narwhal persists restore state by default at:
 
 Restore stores stable window descriptors such as bundle ID, title, role,
 occurrence, and last known frame. It does not store raw window IDs as stable
-identity, because macOS window IDs change across launches.
+identity, because macOS window IDs change across launches. Only Spaces that
+hold tiled or floating windows are saved; empty Spaces are dropped on the next
+save, so entries for deleted Spaces do not pile up.
 
 Narwhal retains the previous valid snapshot. Invalid state is quarantined with
 owner-only permissions and recovered from that backup when possible. A future

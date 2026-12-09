@@ -131,9 +131,43 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: true,
             applyPendingTileRules: true,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: true
         )
         #expect(EnvironmentRefreshReason.windowRestored(WindowID(raw: 47)).description == "window restored w47")
+    }
+
+    @Test("A space refit reconciles the visible Space and re-fits its tiles to the display")
+    func spaceRefitReflowsLayout() {
+        expectPolicy(environmentRefreshPolicy(
+            for: [.spaceRefit],
+            duringSpaceTransition: false
+        ),
+            preserveSpaceLayouts: false,
+            reconciliationMode: .activeWorkspaceCleanup,
+            persistRestore: true,
+            applyPendingTileRules: true,
+            scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
+            reflowTiledLayout: true
+        )
+        #expect(EnvironmentRefreshReason.spaceRefit.description == "space refit")
+    }
+
+    @Test("A space refit that coalesces with a new Space change waits for that transition")
+    func spaceRefitDefersToNewTransition() {
+        expectPolicy(environmentRefreshPolicy(
+            for: [.spaceRefit, .spaceSettled],
+            duringSpaceTransition: true
+        ),
+            preserveSpaceLayouts: true,
+            reconciliationMode: .preserveLayouts,
+            persistRestore: false,
+            applyPendingTileRules: false,
+            scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
+            reflowTiledLayout: false
+        )
     }
 
     @Test("Environment refresh policy separates reconciliation, persistence, and deferred cleanup")
@@ -147,6 +181,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -158,6 +193,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -169,6 +205,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: true,
             applyPendingTileRules: true,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -180,6 +217,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: true,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -191,6 +229,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: true,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -202,6 +241,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: true,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -213,6 +253,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: true,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: true
         )
         expectPolicy(environmentRefreshPolicy(
@@ -224,6 +265,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: true,
             applyPendingTileRules: true,
             scheduleDeferredCleanup: false,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
         expectPolicy(environmentRefreshPolicy(
@@ -235,6 +277,7 @@ struct EnvironmentRefreshCoalescerTests {
             persistRestore: false,
             applyPendingTileRules: false,
             scheduleDeferredCleanup: true,
+            scheduleSpaceRefit: false,
             reflowTiledLayout: false
         )
     }
@@ -246,6 +289,7 @@ struct EnvironmentRefreshCoalescerTests {
         persistRestore: Bool,
         applyPendingTileRules: Bool,
         scheduleDeferredCleanup: Bool,
+        scheduleSpaceRefit: Bool,
         reflowTiledLayout: Bool
     ) {
         #expect(policy.preserveSpaceLayouts == preserveSpaceLayouts)
@@ -253,6 +297,7 @@ struct EnvironmentRefreshCoalescerTests {
         #expect(policy.persistRestore == persistRestore)
         #expect(policy.applyPendingTileRules == applyPendingTileRules)
         #expect(policy.scheduleDeferredCleanup == scheduleDeferredCleanup)
+        #expect(policy.scheduleSpaceRefit == scheduleSpaceRefit)
         #expect(policy.reflowTiledLayout == reflowTiledLayout)
     }
 }
