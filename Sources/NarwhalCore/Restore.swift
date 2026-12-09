@@ -126,6 +126,12 @@ public struct StoredSpace: Equatable, Codable, Sendable {
         self.layouts = layouts
         self.focused = focused
     }
+
+    /// Nothing to restore. Saving such Spaces made the state file keep an
+    /// entry for every Space ever visited, including long-deleted ones.
+    var isEmpty: Bool {
+        layouts.allSatisfy { $0.tree == .void && $0.floating.isEmpty }
+    }
 }
 
 public struct StoredWorkspace: Equatable, Codable, Sendable {
@@ -256,6 +262,7 @@ public func storedWorld(from world: World, deferredSpaces: [SpaceID: StoredSpace
         schemaVersion: StoredWorld.currentSchemaVersion,
         activeSpace: world.activeSpace.flatMap { storedSpacesByID[$0] },
         workspaces: storedSpacesByID
+            .filter { !$0.value.isEmpty }
             .map { StoredWorkspace(spaceID: $0.key, space: $0.value) }
             .sorted { $0.spaceID.raw < $1.spaceID.raw },
         pendingRules: pendingRules
