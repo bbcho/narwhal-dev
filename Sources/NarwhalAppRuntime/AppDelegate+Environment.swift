@@ -423,17 +423,17 @@ extension AppDelegate {
             if completed && policy.scheduleDeferredCleanup {
                 scheduleDelayedDisplaySettledRefresh(after: Self.displaySettledRefreshDelay)
             }
-            var appliedPendingTileRules = false
+            if completed && policy.scheduleSpaceRefit {
+                scheduleCoalescedEnvironmentRefresh(.spaceRefit)
+            }
             if completed && policy.applyPendingTileRules && !environment.preservedSpaceLayouts {
-                appliedPendingTileRules = await applyPendingTileRulesLocked(
+                await applyPendingTileRulesLocked(
                     reason: "coalesced \(completedRequest.description)"
                 )
             }
-            if completed
-                && policy.reflowTiledLayout
-                && !environment.preservedSpaceLayouts
-                && !appliedPendingTileRules
-            {
+            // A rule plan writes only the tiles whose slots changed, so a tile
+            // left at a stale size still needs the full reflow afterwards.
+            if completed && policy.reflowTiledLayout && !environment.preservedSpaceLayouts {
                 await applySettledDisplayLayoutLocked(reason: completedRequest.description)
             }
             if policy.persistRestore && !environment.preservedSpaceLayouts {
