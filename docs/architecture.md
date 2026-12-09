@@ -260,14 +260,13 @@ Do not add a second frame writer, a second mutation queue, or state outside
   same `reconcileEnvironment` production uses), and checks tracking and layout
   invariants after every step. It does not generate zone drops or config
   reloads.
-- Known gap: nine `Command` cases are never applied by production code:
-  `focus`, `focusDirection`, `focusCycle`, `resetLayout`, `startupConverge`,
-  `windowOpened`, `windowClosed`, `windowConstraintObserved`, and
-  `environmentChanged`. Production focus goes through `focusDirectionPlan`,
-  `focusCycleCandidatePlans` and `focusPlan`
-  (`NarwhalAppSupport/CommandPlanningModel.swift`),
-  reset through `resetSpaceTilingState`, and window arrivals and departures
-  through `environmentRefreshTransition`, which calls `reconcileEnvironment`
-  directly. Many `MVPLayoutTests` and `CommandWorkflowMatrixTests` cases
-  exercise these unused cases, so a passing test there says nothing about the
-  path the app takes, and logic added only to those `apply` arms never runs.
+- Known gap: three `Command` cases are never applied by production code:
+  `windowOpened`, `windowClosed`, and `environmentChanged`. Window arrivals
+  and departures go through `environmentRefreshTransition`, which calls
+  `reconcileEnvironment` directly. Tests that apply these cases exercise a
+  path the app does not take, and logic added only to those `apply` arms
+  never runs. Focus has no `Command` case: hotkeys plan the target with
+  `focusDirectionPlan`, `focusCycleCandidatePlans` and `focusPlan`
+  (`NarwhalAppSupport/CommandPlanningModel.swift`), raise it, and the world
+  records it through `windowFocusedExternally`. Reset goes through
+  `resetSpaceTilingState`.

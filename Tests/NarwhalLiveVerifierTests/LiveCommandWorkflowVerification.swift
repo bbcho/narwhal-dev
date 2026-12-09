@@ -96,7 +96,7 @@ enum LiveCommandWorkflowVerification {
             ("swap", .swapInTree(missing, .right)),
             ("resizeSplit", .resizeSplit(missing, .right, delta: 0.25)),
             ("move display rejection", .moveToNextDisplay(missing)),
-            ("focus", .focus(missing)),
+            ("focus", .windowFocusedExternally(missing)),
             ("drop zone", .dropAtZone(missing, display.id, ZoneID(raw: "left-half")))
         ]
         for (name, command) in rejectedCommands {
@@ -105,7 +105,7 @@ enum LiveCommandWorkflowVerification {
             }
             coverage = coverage.recordingCommand(name)
         }
-        guard case .failure(.noFocusedWindow) = apply(.focusCycle(.next), to: world) else {
+        guard case .failure(.noFocusedWindow) = focusCycleCandidatePlans(in: world, from: nil, direction: .next) else {
             throw LiveCommandWorkflowFailure("zero-window focus cycle did not reject with noFocusedWindow")
         }
         coverage = coverage.recordingCommand("focusCycle")
@@ -657,6 +657,13 @@ enum LiveCommandWorkflowVerification {
         return try applyAndCommit(plan, name: "undoLayout", state: currentState, liveWindows: liveWindows, displays: displays)
     }
 
+    private static func requireActiveSpace(_ world: World, operation: String) throws -> SpaceID {
+        guard let activeSpace = world.activeSpace else {
+            throw LiveCommandWorkflowFailure("\(operation) rejected: active Space unavailable")
+        }
+        return activeSpace
+    }
+
     private static func verifyMaximizeReset(
         state: LiveCommandWorkflowState,
         focused: LiveCommandWorkflowWindow,
@@ -670,7 +677,10 @@ enum LiveCommandWorkflowVerification {
         case .failure(let error):
             throw LiveCommandWorkflowFailure("maximizeReset layout rejected: \(error.message)")
         }
-        let nextWorld = worldBySettingFocus(focused.id, in: resetActiveSpaceTilingState(in: state.world))
+        guard let spaceID = workspaceKey(forWindow: focused.id, in: state.world)?.spaceID else {
+            throw LiveCommandWorkflowFailure("maximizeReset could not find the focused window's Space")
+        }
+        let nextWorld = worldBySettingFocus(focused.id, in: resetSpaceTilingState(spaceID, in: state.world))
         return try verifyCustomLayout(
             name: "maximizeReset",
             layout: layout,
@@ -687,8 +697,9 @@ enum LiveCommandWorkflowVerification {
         liveWindows: [LiveCommandWorkflowWindow],
         displays: [DisplayID: DisplayInfo]
     ) throws -> LiveCommandWorkflowState {
+        let activeSpace = try requireActiveSpace(state.world, operation: "cascade")
         let layout: Layout
-        switch cascadeResetLayout(in: state.world) {
+        switch cascadeResetLayout(for: activeSpace, in: state.world) {
         case .success(let value):
             layout = value
         case .failure(let error):
@@ -697,7 +708,7 @@ enum LiveCommandWorkflowVerification {
         return try verifyCustomLayout(
             name: "cascade",
             layout: layout,
-            nextWorld: resetActiveSpaceTilingState(in: state.world),
+            nextWorld: resetSpaceTilingState(activeSpace, in: state.world),
             focusedWindowID: nil,
             state: state,
             liveWindows: liveWindows,
@@ -710,9 +721,10 @@ enum LiveCommandWorkflowVerification {
         liveWindows: [LiveCommandWorkflowWindow],
         displays: [DisplayID: DisplayInfo]
     ) throws -> LiveCommandWorkflowState {
+        let activeSpace = try requireActiveSpace(state.world, operation: "shuffle")
         var generator = SeededGenerator(seed: 0x5eed_2026)
         let layout: Layout
-        switch shuffledResetLayout(in: state.world, using: &generator) {
+        switch shuffledResetLayout(for: activeSpace, in: state.world, using: &generator) {
         case .success(let value):
             layout = value
         case .failure(let error):
@@ -721,7 +733,7 @@ enum LiveCommandWorkflowVerification {
         return try verifyCustomLayout(
             name: "shuffle",
             layout: layout,
-            nextWorld: resetActiveSpaceTilingState(in: state.world),
+            nextWorld: resetSpaceTilingState(activeSpace, in: state.world),
             focusedWindowID: nil,
             state: state,
             liveWindows: liveWindows,
@@ -734,13 +746,10 @@ enum LiveCommandWorkflowVerification {
         liveWindows: [LiveCommandWorkflowWindow],
         displays: [DisplayID: DisplayInfo]
     ) throws -> LiveCommandWorkflowState {
-        let resetWorld: World
-        switch apply(.resetLayout, to: state.world) {
-        case .success(let value):
-            resetWorld = value
-        case .failure(let error):
-            throw LiveCommandWorkflowFailure("resetLayout rejected: \(error.message)")
-        }
+        let resetWorld = resetSpaceTilingState(
+            try requireActiveSpace(state.world, operation: "resetLayout"),
+            in: state.world
+        )
         let plan: CommandPlanResult
         switch commandPlan(
             from: state.world,
@@ -843,11 +852,16 @@ enum LiveCommandWorkflowVerification {
         context: String
     ) throws -> World {
         let nextWorld: World
-        switch apply(.focus(windowID), to: world) {
+        switch apply(.windowFocusedExternally(windowID), to: world) {
         case .success(let value):
             nextWorld = value
         case .failure(let error):
             throw LiveCommandWorkflowFailure("\(context) rejected by core: \(error.message)")
+        }
+        guard let spaceID = workspaceKey(forWindow: windowID, in: nextWorld)?.spaceID,
+              nextWorld.spaces[spaceID]?.focused == windowID
+        else {
+            throw LiveCommandWorkflowFailure("\(context) did not record \(windowID) as focused")
         }
         switch focusPlan(in: nextWorld, windowID: windowID) {
         case .success(let plan):

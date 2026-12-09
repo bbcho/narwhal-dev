@@ -19,18 +19,14 @@ public func pruneWorld(_ world: World, keepingLiveWindows liveWindowIDs: Set<Win
         return SpaceState(id: space.id, displays: displays, focused: focused)
     })
 
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return world.replacing(
         spaces: spaces,
         windows: windows,
         windowDisplay: windowDisplay,
         windowSpace: windowSpace,
         observedVisibleWindows: observedVisibleWindows,
         windowConstraints: windowConstraints,
-        pendingRules: pendingRules,
-        config: world.config
+        pendingRules: pendingRules
     )
 }
 
@@ -43,18 +39,14 @@ public func removeWindowsFromActiveSpace(_ windowIDs: Set<WindowID>, in world: W
     }
     let removedUntrackedWindowIDs = windowIDs.subtracting(trackedWindowIDs(in: spaces))
 
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return world.replacing(
         spaces: sanitizedSpaces(spaces),
         windows: world.windows.filter { !removedUntrackedWindowIDs.contains($0.key) },
         windowDisplay: world.windowDisplay.filter { !removedUntrackedWindowIDs.contains($0.key) },
         windowSpace: world.windowSpace.filter { !removedUntrackedWindowIDs.contains($0.key) },
         observedVisibleWindows: world.observedVisibleWindows.mapValues { $0.subtracting(removedUntrackedWindowIDs) },
         windowConstraints: world.windowConstraints.filter { !removedUntrackedWindowIDs.contains($0.key) },
-        pendingRules: world.pendingRules.filter { !removedUntrackedWindowIDs.contains($0.key) },
-        config: world.config
+        pendingRules: world.pendingRules.filter { !removedUntrackedWindowIDs.contains($0.key) }
     )
 }
 
@@ -548,10 +540,7 @@ private func worldByTrackingOpenedWindow(
         activeSpace: targetActiveSpace
     )
 
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
+    return world.replacing(
         spaces: sanitizedSpaces(spaces),
         windows: world.windows.setting(metadata.id, to: metadata),
         windowDisplay: world.windowDisplay.settingOrRemoving(metadata.id, to: displayID),
@@ -562,9 +551,7 @@ private func worldByTrackingOpenedWindow(
             spaceID: targetActiveSpace,
             to: world.observedVisibleWindows
         ),
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules.settingOrRemoving(metadata.id, to: pendingRule),
-        config: world.config
+        pendingRules: world.pendingRules.settingOrRemoving(metadata.id, to: pendingRule)
     )
 }
 

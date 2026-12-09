@@ -256,6 +256,55 @@ struct CommandPlanningModelTests {
         #expect(plan.frame == right.frame)
     }
 
+    @Test("Focus direction plan picks the adjacent tiled window")
+    func focusDirectionPlanPicksAdjacentTiledWindow() throws {
+        let left = windowFixture(1, frame: CGRect(x: 0, y: 0, width: 500, height: 800))
+        let right = windowFixture(2, frame: CGRect(x: 500, y: 0, width: 500, height: 800))
+        let world = worldFixture(windows: [left, right], tree: try horizontalSplit(left.id, right.id), floating: [])
+
+        #expect(try focusDirectionPlan(in: world, from: left.id, direction: .right).get().window.id == right.id)
+        #expect(focusDirectionPlan(in: world, from: right.id, direction: .right) == .failure(.noNeighbor(.right)))
+    }
+
+    @Test("Focus direction plan falls back only to windows of the focused window's Space")
+    func focusDirectionPlanFallbackStaysInsideFocusedSpace() throws {
+        let inactiveSpace = SpaceID(raw: 2)
+        let source = windowFixture(10, frame: CGRect(x: 100, y: 0, width: 50, height: 50))
+        let activeRight = windowFixture(11, frame: CGRect(x: 500, y: 0, width: 50, height: 50))
+        let inactiveRight = windowFixture(20, frame: CGRect(x: 200, y: 0, width: 50, height: 50))
+        let base = worldFixture(windows: [source, activeRight], tree: .void, floating: [source.id, activeRight.id])
+        let world = World(
+            displays: base.displays,
+            activeSpace: spaceID,
+            spaces: base.spaces.merging([
+                inactiveSpace: SpaceState(
+                    id: inactiveSpace,
+                    displays: [displayID: DisplaySpaceState(displayID: displayID, tree: .void, floating: [inactiveRight.id])],
+                    focused: inactiveRight.id
+                )
+            ]) { current, _ in current },
+            windows: base.windows.merging([inactiveRight.id: inactiveRight]) { current, _ in current },
+            windowDisplay: base.windowDisplay.merging([inactiveRight.id: displayID]) { current, _ in current },
+            windowSpace: base.windowSpace.merging([inactiveRight.id: inactiveSpace]) { current, _ in current },
+            observedVisibleWindows: base.observedVisibleWindows,
+            windowConstraints: [:],
+            pendingRules: [:],
+            config: .default
+        )
+
+        #expect(try focusDirectionPlan(in: world, from: source.id, direction: .right).get().window.id == activeRight.id)
+    }
+
+    @Test("Focus cycle plans report why there is nothing to cycle to")
+    func focusCyclePlansReportWhyNothingIsCycled() throws {
+        let tiled = windowFixture(1)
+        let world = worldFixture(windows: [tiled], tree: .leaf(tiled.id), floating: [])
+        let empty = worldFixture(windows: [], tree: .void, floating: [])
+
+        #expect(focusCycleCandidatePlans(in: empty, from: nil, direction: .next) == .failure(.noFocusedWindow))
+        #expect(focusCycleCandidatePlans(in: world, from: tiled.id, direction: .next) == .failure(.windowNotFound(tiled.id)))
+    }
+
     @Test("Focus direction plan does not cross display workspaces")
     func focusDirectionPlanDoesNotCrossDisplayWorkspaces() throws {
         let left = windowFixture(1, frame: CGRect(x: 0, y: 0, width: 400, height: 800))

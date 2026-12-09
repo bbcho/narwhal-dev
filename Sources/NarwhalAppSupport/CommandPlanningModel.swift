@@ -215,9 +215,7 @@ public func focusDirectionPlan(
     guard world.windows[focusedWindowID] != nil else {
         return .failure(.windowNotFound(focusedWindowID))
     }
-    guard let key = observedWorkspaceKey(forVisibleWindow: focusedWindowID, in: world)
-        ?? workspaceKey(forWindow: focusedWindowID, in: world)
-    else {
+    guard let key = visibleWorkspaceKey(forWindow: focusedWindowID, in: world) else {
         return .failure(.activeSpaceUnavailable)
     }
     switch workspaceLayout(for: key, in: world) {
@@ -255,8 +253,7 @@ public func focusCycleCandidatePlans(
     }
 
     let layout: Layout?
-    if let key = focusedWindowID.flatMap({ observedWorkspaceKey(forVisibleWindow: $0, in: world) })
-        ?? focusedWindowID.flatMap({ workspaceKey(forWindow: $0, in: world) }) {
+    if let key = focusedWindowID.flatMap({ visibleWorkspaceKey(forWindow: $0, in: world) }) {
         switch workspaceLayout(for: key, in: world) {
         case .success(let value):
             layout = value
@@ -289,10 +286,8 @@ public func commandPlanScope(
        let key = workspaceKey(forWindow: focusedWindowID, in: newWorld) {
         return .workspace(key)
     }
-    if let key = observedWorkspaceKey(forVisibleWindow: focusedWindowID, in: newWorld)
-        ?? workspaceKey(forWindow: focusedWindowID, in: newWorld)
-        ?? observedWorkspaceKey(forVisibleWindow: focusedWindowID, in: oldWorld)
-        ?? workspaceKey(forWindow: focusedWindowID, in: oldWorld) {
+    if let key = visibleWorkspaceKey(forWindow: focusedWindowID, in: newWorld)
+        ?? visibleWorkspaceKey(forWindow: focusedWindowID, in: oldWorld) {
         return .workspace(key)
     }
     return .activeWorkspaces
@@ -304,8 +299,7 @@ public func focusPreviousPlan(
     from focusedWindowID: WindowID?
 ) -> Result<FocusPlanResult, CommandError> {
     let current = focusedWindowID ?? world.activeSpace.flatMap { world.spaces[$0]?.focused }
-    let key = current.flatMap { observedWorkspaceKey(forVisibleWindow: $0, in: world) }
-        ?? current.flatMap { workspaceKey(forWindow: $0, in: world) }
+    let key = current.flatMap { visibleWorkspaceKey(forWindow: $0, in: world) }
         ?? activeWorkspaceKeys(in: world).first
     let activeWindowIDs: Set<WindowID>
     if let key {
@@ -352,18 +346,8 @@ public func worldBySettingFocus(_ windowID: WindowID, in world: World) -> World 
     let space = world.spaces[key.spaceID] ?? SpaceState(id: key.spaceID, displays: [:], focused: nil)
     let focusedSpace = SpaceState(id: space.id, displays: space.displays, focused: windowID)
     let spaces = world.spaces.merging([key.spaceID: focusedSpace]) { _, replacement in replacement }
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: spaces,
-        windows: world.windows,
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+    return world.replacing(
+        spaces: spaces
     )
 }
 

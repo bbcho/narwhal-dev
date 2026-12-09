@@ -86,12 +86,15 @@ struct FocusNavigationTests {
         )
         let windows = [bottomLeft, minimized, topRight, topLeft]
 
-        #expect(focusCycleTarget(windows: windows, from: nil, direction: .next) == topLeft.id)
-        #expect(focusCycleTarget(windows: windows, from: nil, direction: .previous) == bottomLeft.id)
-        #expect(focusCycleTarget(windows: windows, from: topLeft.id, direction: .next) == topRight.id)
-        #expect(focusCycleTarget(windows: windows, from: topRight.id, direction: .next) == bottomLeft.id)
-        #expect(focusCycleTarget(windows: windows, from: bottomLeft.id, direction: .next) == topLeft.id)
-        #expect(focusCycleTarget(windows: windows, from: topLeft.id, direction: .previous) == bottomLeft.id)
+        func target(from focused: WindowID?, _ direction: FocusCycleDirection) -> WindowID? {
+            focusCycleCandidates(windows: windows, from: focused, direction: direction).first
+        }
+        #expect(target(from: nil, .next) == topLeft.id)
+        #expect(target(from: nil, .previous) == bottomLeft.id)
+        #expect(target(from: topLeft.id, .next) == topRight.id)
+        #expect(target(from: topRight.id, .next) == bottomLeft.id)
+        #expect(target(from: bottomLeft.id, .next) == topLeft.id)
+        #expect(target(from: topLeft.id, .previous) == bottomLeft.id)
     }
 
     @Test("Focus cycle candidates keep walking after the first target")

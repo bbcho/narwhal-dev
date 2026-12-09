@@ -170,9 +170,7 @@ struct ObservationBoundaryTests {
         let candidates = Set(focusCycleWindows(in: world, focusedWindowID: tiled).map(\.id))
         #expect(candidates == [rememberedFloating, visibleUnmappedA, visibleUnmappedB])
 
-        let next = try requireWorld(apply(.focusCycle(.previous), to: world))
-        #expect(next.spaces[activeSpace]?.focused == visibleUnmappedB)
-        #expect(next.spaces[otherSpace]?.focused == nil)
+        #expect(cycledFocusTarget(in: world, direction: .previous, from: tiled) == visibleUnmappedB)
     }
 
     @Test("External focus prefers observed active workspace over stale stored Space ownership")

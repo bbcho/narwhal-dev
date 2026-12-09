@@ -51,10 +51,10 @@ extension MVPLayoutTests {
 
         var generator = SeededGenerator(seed: 1)
         let shuffled = try requireSuccess(
-            shuffledResetLayout(in: world, using: &generator),
+            shuffledResetLayout(for: activeSpace, in: world, using: &generator),
             "Expected shuffled reset layout to succeed"
         )
-        let cascaded = try requireSuccess(cascadeResetLayout(in: world), "Expected cascade reset layout to succeed")
+        let cascaded = try requireSuccess(cascadeResetLayout(for: activeSpace, in: world), "Expected cascade reset layout to succeed")
 
         #expect(Set(shuffled.tiled.keys) == [activeTiled, activeFloating])
         #expect(Set(cascaded.tiled.keys) == [activeTiled, activeFloating])
@@ -114,7 +114,7 @@ extension MVPLayoutTests {
             config: .default
         )
 
-        let next = resetActiveSpaceTilingState(in: world)
+        let next = resetSpaceTilingState(activeSpace, in: world)
 
         #expect(next.windows == world.windows)
         #expect(next.windowDisplay == world.windowDisplay)
@@ -195,9 +195,10 @@ extension MVPLayoutTests {
             apply(.windowOpened(metadata(for: spaceThreeFloating)), to: world),
             "Expected active Space 3 floating window to be tracked"
         )
+        #expect(cycledFocusTarget(in: world, direction: .next) == spaceThreeFloating)
         let focusedSpaceThree = try requireWorld(
-            apply(.focusCycle(.next), to: world),
-            "Expected Space 3 focus cycle to succeed"
+            apply(.windowFocusedExternally(spaceThreeFloating), to: world),
+            "Expected Space 3 focus to be recorded"
         )
         #expect(focusedSpaceThree.spaces[spaceThree]?.focused == spaceThreeFloating)
         world = focusedSpaceThree
@@ -233,15 +234,16 @@ extension MVPLayoutTests {
         ])
         #expect(spaceFourLayout.floatingZOrder == [spaceFourFloating])
 
+        #expect(cycledFocusTarget(in: world, direction: .next) == spaceFourFloating)
         let focusedSpaceFour = try requireWorld(
-            apply(.focusCycle(.next), to: world),
-            "Expected Space 4 focus cycle to stay local"
+            apply(.windowFocusedExternally(spaceFourFloating), to: world),
+            "Expected Space 4 focus to be recorded"
         )
         #expect(focusedSpaceFour.spaces[spaceFour]?.focused == spaceFourFloating)
 
         var shuffleGenerator = SeededGenerator(seed: 2)
         let spaceFourShuffle = try requireSuccess(
-            shuffledResetLayout(in: focusedSpaceFour, using: &shuffleGenerator),
+            shuffledResetLayout(for: spaceFour, in: focusedSpaceFour, using: &shuffleGenerator),
             "Expected Space 4 shuffle plan to succeed"
         )
         #expect(Set(spaceFourShuffle.tiled.keys) == Set(spaceFourWindows))
@@ -257,7 +259,7 @@ extension MVPLayoutTests {
         #expect(Set(spaceThreeLayout.tiled.keys) == [spaceThreeLeft, spaceThreeRight])
         #expect(spaceThreeLayout.floatingZOrder == [spaceThreeFloating])
 
-        worldOnSpaceThree = resetActiveSpaceTilingState(in: worldOnSpaceThree)
+        worldOnSpaceThree = resetSpaceTilingState(spaceThree, in: worldOnSpaceThree)
         #expect(worldOnSpaceThree.spaces[spaceFour]?.displays == expectedSpaceFour.displays)
         #expect(worldOnSpaceThree.spaces[spaceFour]?.focused == spaceFourFloating)
         #expect(worldOnSpaceThree.spaces[spaceThree]?.displays[displayID]?.tree == .void)
@@ -367,7 +369,7 @@ extension MVPLayoutTests {
             config: .default
         )
 
-        let reset = try requireWorld(apply(.resetLayout, to: world), "Expected resetLayout to succeed")
+        let reset = resetSpaceTilingState(space, in: world)
 
         #expect(reset.displays == [display: displayInfo])
         #expect(reset.windows == world.windows)

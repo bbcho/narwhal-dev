@@ -4,24 +4,18 @@ public enum Command: Equatable, Sendable {
     case push(WindowID, Direction)
     case center(WindowID)
     case eject(WindowID)
-    case focusDirection(Direction)
-    case focusCycle(FocusCycleDirection)
-    case focus(WindowID)
     case swapInTree(WindowID, Direction)
     case resizeSplit(WindowID, Direction, delta: Double)
     case balance(SpaceID)
     case toggleFloat(WindowID)
     case moveToNextDisplay(WindowID)
     case dropAtZone(WindowID, DisplayID, ZoneID)
-    case resetLayout
-    case startupConverge
 
     case windowOpened(WindowMetadata)
     case windowClosed(WindowID)
     case windowMovedExternally(WindowID, CGRect)
     case windowResizedExternally(WindowID, CGSize)
     case windowFocusedExternally(WindowID)
-    case windowConstraintObserved(WindowID, WindowConstraints)
     case environmentChanged(EnvironmentSnapshot)
 
     case reloadConfig(Config)
@@ -105,34 +99,6 @@ public enum CommandError: Error, Equatable, Sendable {
     }
 }
 
-public enum CommandSource: String, Codable, Sendable {
-    case hotkey
-    case drag
-    case ipc
-    case ax
-    case space
-    case display
-    case config
-    case restore
-}
-
-public struct CommandEnvelope: Equatable, Sendable {
-    public let id: CommandID
-    public let source: CommandSource
-    public let command: Command
-
-    public init(id: CommandID, source: CommandSource, command: Command) {
-        self.id = id
-        self.source = source
-        self.command = command
-    }
-}
-
-public enum CommandOutcome: Equatable, Sendable {
-    case success(envelope: CommandEnvelope, newWorld: World, effects: CommandEffects)
-    case failure(envelope: CommandEnvelope, error: CommandError)
-}
-
 public enum IPCReplyDTO: Codable, Equatable, Sendable {
     case ok(commandID: CommandID)
     case diagnostics(commandID: CommandID, value: RuntimeDiagnostics)
@@ -150,15 +116,6 @@ public enum IPCReplyDTO: Codable, Equatable, Sendable {
         case ok
         case diagnostics
         case error
-    }
-
-    public static func from(_ outcome: CommandOutcome) -> IPCReplyDTO {
-        switch outcome {
-        case .success(let envelope, _, _):
-            return .ok(commandID: envelope.id)
-        case .failure(let envelope, let error):
-            return .error(commandID: envelope.id, code: error.code, message: error.message)
-        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -201,11 +158,6 @@ public enum IPCReplyDTO: Codable, Equatable, Sendable {
     }
 }
 
-public enum IPCCommandResolutionError: Error, Equatable, Sendable {
-    case focusedWindowRequired
-    case shellCommandOnly
-}
-
 public enum IPCCommandDTO: Codable, Equatable, Sendable {
     case pushFocused(Direction)
     case push(windowID: WindowID, direction: Direction)
@@ -245,46 +197,6 @@ public enum IPCCommandDTO: Codable, Equatable, Sendable {
         case status
         case resetLayout
         case quit
-    }
-
-    public func toCommand(focusedWindowID: WindowID? = nil) -> Result<Command, IPCCommandResolutionError> {
-        switch self {
-        case .pushFocused(let direction):
-            guard let focusedWindowID else { return .failure(.focusedWindowRequired) }
-            return .success(.push(focusedWindowID, direction))
-        case .push(let windowID, let direction):
-            return .success(.push(windowID, direction))
-        case .center(let windowID):
-            return .success(.center(windowID))
-        case .eject(let windowID):
-            return .success(.eject(windowID))
-        case .swapFocused(let direction):
-            guard let focusedWindowID else { return .failure(.focusedWindowRequired) }
-            return .success(.swapInTree(focusedWindowID, direction))
-        case .swap(let windowID, let direction):
-            return .success(.swapInTree(windowID, direction))
-        case .resizeFocused(let direction, let delta):
-            guard let focusedWindowID else { return .failure(.focusedWindowRequired) }
-            return .success(.resizeSplit(focusedWindowID, direction, delta: delta))
-        case .resize(let windowID, let direction, let delta):
-            return .success(.resizeSplit(windowID, direction, delta: delta))
-        case .focusDirection(let direction):
-            return .success(.focusDirection(direction))
-        case .focusCycle(let direction):
-            return .success(.focusCycle(direction))
-        case .focus(let windowID):
-            return .success(.focus(windowID))
-        case .toggleFloat(let windowID):
-            return .success(.toggleFloat(windowID))
-        case .balance:
-            return .failure(.shellCommandOnly)
-        case .status:
-            return .failure(.shellCommandOnly)
-        case .resetLayout:
-            return .success(.resetLayout)
-        case .quit:
-            return .failure(.shellCommandOnly)
-        }
     }
 
     public init(from decoder: Decoder) throws {

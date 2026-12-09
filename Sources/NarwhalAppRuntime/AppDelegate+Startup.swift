@@ -23,10 +23,7 @@ extension AppDelegate {
                     NSApplication.shared.terminate(nil)
                     return
                 }
-                guard await loadRestoreState(using: environment.snapshot) else {
-                    NSApplication.shared.terminate(nil)
-                    return
-                }
+                await loadRestoreState(using: environment.snapshot)
                 await performPush(direction)
                 await requestTermination()
             }
@@ -269,22 +266,20 @@ extension AppDelegate {
     }
 
     @MainActor
-    func loadRestoreState(using snapshot: EnvironmentSnapshot) async -> Bool {
+    func loadRestoreState(using snapshot: EnvironmentSnapshot) async {
         guard snapshot.axSnapshot.quality == .complete else {
             reporter.error("Restore skipped because environment snapshot is \(AppDelegateText.describe(snapshot.axSnapshot.quality))")
-            return true
+            return
         }
 
         do {
             switch try await restorePersistence.loadRecovering() {
             case .missing:
                 reporter.info("Restore state not found at \(restorePersistence.url.path)")
-                return true
             case .loaded(let stored):
                 let restoredCount = await worldActor.restore(stored, from: snapshot)
                 reporter.info("Restore state loaded; restored tiled windows=\(restoredCount)")
                 await updateTiledBordersFromWorld()
-                return true
             case .recoveredFromBackup(let stored, let recovery):
                 restoreWarning = .restoreRecovered(
                     quarantinedFilenames: recovery.quarantinedFilenames
@@ -295,7 +290,6 @@ extension AppDelegate {
                 )
                 reporter.info("Restore backup loaded; restored tiled windows=\(restoredCount)")
                 await updateTiledBordersFromWorld()
-                return true
             case .recoveredEmpty(let recovery):
                 restoreWarning = .restoreReset(
                     quarantinedFilenames: recovery.quarantinedFilenames
@@ -303,19 +297,16 @@ extension AppDelegate {
                 reporter.error(
                     "Invalid restore state quarantined as \(recovery.quarantinedFilenames.joined(separator: ", ")); starting with empty layout"
                 )
-                return true
             case .incompatible(let recovery):
                 let schemaError = recovery.backupError ?? recovery.primaryError
                 reporter.error("Restore state is from a newer Narwhal (\(schemaError.description)); starting with an empty layout and not saving over it")
                 restoreWarning = .restoreIncompatible
                 restoreSavingSuspended = true
-                return true
             }
         } catch {
             reporter.error("Restore state could not be read (\(String(describing: error))); starting with an empty layout and not saving")
             restoreWarning = .restoreUnavailable
             restoreSavingSuspended = true
-            return true
         }
     }
 

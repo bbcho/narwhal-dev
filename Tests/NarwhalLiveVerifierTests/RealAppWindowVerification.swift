@@ -4505,36 +4505,6 @@ enum RealAppPattern {
     case productivity
 }
 
-private func finderSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "Finder",
-        bundleIDs: ["com.apple.finder"],
-        launchName: "Finder",
-        launchExecutablePath: nil,
-        launchArguments: [FileManager.default.homeDirectoryForCurrentUser.path],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: true,
-        pattern: .system,
-        workflowDirections: Direction.allCases,
-        preferredTitleSubstrings: []
-    )
-}
-
-private func safariSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "Safari",
-        bundleIDs: ["com.apple.Safari"],
-        launchName: "Safari",
-        launchExecutablePath: nil,
-        launchArguments: ["https://example.com/?narwhal-real-app=safari"],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: true,
-        pattern: .browser,
-        workflowDirections: Direction.allCases,
-        preferredTitleSubstrings: ["Example Domain"]
-    )
-}
-
 func terminalSpec() -> RealAppSpec {
     RealAppSpec(
         name: "Terminal",
@@ -4610,71 +4580,11 @@ private func kittySpec() -> RealAppSpec {
     )
 }
 
-private func dockerSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "Docker Desktop",
-        bundleIDs: ["com.docker.docker"],
-        launchName: "Docker",
-        launchExecutablePath: nil,
-        launchArguments: [],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: false,
-        pattern: .productivity,
-        workflowDirections: [.left, .right],
-        preferredTitleSubstrings: []
-    )
-}
-
-private func teamsSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "Microsoft Teams",
-        bundleIDs: ["com.microsoft.teams2", "com.microsoft.teams"],
-        launchName: "Microsoft Teams",
-        launchExecutablePath: nil,
-        launchArguments: [],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: false,
-        pattern: .productivity,
-        workflowDirections: [.left, .right],
-        preferredTitleSubstrings: []
-    )
-}
-
 private func outlookSpec() -> RealAppSpec {
     RealAppSpec(
         name: "Microsoft Outlook",
         bundleIDs: ["com.microsoft.Outlook"],
         launchName: "Microsoft Outlook",
-        launchExecutablePath: nil,
-        launchArguments: [],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: false,
-        pattern: .productivity,
-        workflowDirections: [.left, .right],
-        preferredTitleSubstrings: []
-    )
-}
-
-private func notionSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "Notion",
-        bundleIDs: ["notion.id"],
-        launchName: "Notion",
-        launchExecutablePath: nil,
-        launchArguments: [],
-        minimumWindowSize: CGSize(width: 420, height: 320),
-        required: false,
-        pattern: .productivity,
-        workflowDirections: [.left, .right],
-        preferredTitleSubstrings: []
-    )
-}
-
-private func whatsAppSpec() -> RealAppSpec {
-    RealAppSpec(
-        name: "WhatsApp",
-        bundleIDs: ["net.whatsapp.WhatsApp"],
-        launchName: "WhatsApp",
         launchExecutablePath: nil,
         launchArguments: [],
         minimumWindowSize: CGSize(width: 420, height: 320),

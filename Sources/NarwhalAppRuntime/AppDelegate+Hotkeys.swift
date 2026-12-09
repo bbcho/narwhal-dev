@@ -123,8 +123,6 @@ extension AppDelegate {
         while spaceTransitionPreservation.isPreservingSpaceLayouts && Date() < deadline {
             do {
                 try await Task.sleep(nanoseconds: 50_000_000)
-            } catch is CancellationError {
-                return false
             } catch {
                 return false
             }
@@ -218,29 +216,37 @@ extension AppDelegate {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    /// Undo, redo, shuffle and cascade act on the whole active Space, so
+    /// they need Accessibility, a fresh observation, and a complete snapshot.
     @MainActor
-    @discardableResult
-    private func performUndoLayout() async -> Bool {
+    private func prepareActiveSpacePlanning(operation: String) async -> Bool {
         guard AccessibilityTrust.current(prompt: false).isTrusted else {
-            reporter.error("Undo skipped because Accessibility is not trusted")
-            showOperatorFeedback("Undo failed: Accessibility not trusted", tone: .error)
+            reporter.error("\(operation) skipped because Accessibility is not trusted")
+            showOperatorFeedback("\(operation) failed: Accessibility not trusted", tone: .error)
             return false
         }
 
         let environment = await refreshEnvironmentLocked(
-            reason: "pre-undo",
+            reason: "pre-\(operation.lowercased())",
             reconciliationMode: .observeOnly
         )
         guard environment.activeSpace != nil else {
-            reporter.error("Undo rejected before planning: active Space unavailable")
-            showOperatorFeedback("Undo failed: active Space unavailable", tone: .error)
+            reporter.error("\(operation) rejected before planning: active Space unavailable")
+            showOperatorFeedback("\(operation) failed: active Space unavailable", tone: .error)
             return false
         }
         guard case .complete = environment.quality else {
-            reporter.error("Undo rejected before planning: environment snapshot is \(AppDelegateText.describe(environment.quality))")
-            showOperatorFeedback("Undo failed: incomplete snapshot", tone: .error)
+            reporter.error("\(operation) rejected before planning: environment snapshot is \(AppDelegateText.describe(environment.quality))")
+            showOperatorFeedback("\(operation) failed: incomplete snapshot", tone: .error)
             return false
         }
+        return true
+    }
+
+    @MainActor
+    @discardableResult
+    private func performUndoLayout() async -> Bool {
+        guard await prepareActiveSpacePlanning(operation: "Undo") else { return false }
 
         switch await worldActor.planUndoLastLayout() {
         case .success(nil):
@@ -248,7 +254,17 @@ extension AppDelegate {
             showOperatorFeedback("Nothing to undo", tone: .warning, showsHUD: false)
             return false
         case .success(let result?):
-            return await applyPlannedUndo(result, retryOnClamp: true)
+            return await applyPlannedLayout(
+                result,
+                operation: "Undo",
+                persistReason: "undo",
+                retryOnClamp: true
+            ) {
+                self.requiredPlan(
+                    await self.worldActor.planUndoLastLayout(),
+                    whenNone: .configInvalid("nothing to undo")
+                )
+            }
         case .failure(let error):
             reporter.error("Undo rejected by core: \(error.message)")
             showOperatorFeedback("Undo failed: \(error.message)", tone: .error)
@@ -259,23 +275,7 @@ extension AppDelegate {
     @MainActor
     @discardableResult
     private func performRedoLayout() async -> Bool {
-        guard AccessibilityTrust.current(prompt: false).isTrusted else {
-            reporter.error("Redo skipped because Accessibility is not trusted")
-            showOperatorFeedback("Redo failed: Accessibility not trusted", tone: .error)
-            return false
-        }
-
-        let environment = await refreshEnvironmentLocked(reason: "pre-redo", reconciliationMode: .observeOnly)
-        guard environment.activeSpace != nil else {
-            reporter.error("Redo rejected before planning: active Space unavailable")
-            showOperatorFeedback("Redo failed: active Space unavailable", tone: .error)
-            return false
-        }
-        guard case .complete = environment.quality else {
-            reporter.error("Redo rejected before planning: environment snapshot is \(AppDelegateText.describe(environment.quality))")
-            showOperatorFeedback("Redo failed: incomplete snapshot", tone: .error)
-            return false
-        }
+        guard await prepareActiveSpacePlanning(operation: "Redo") else { return false }
 
         switch await worldActor.planRedoLastLayout() {
         case .success(nil):
@@ -283,7 +283,17 @@ extension AppDelegate {
             showOperatorFeedback("Nothing to redo", tone: .warning, showsHUD: false)
             return false
         case .success(let result?):
-            return await applyPlannedRedo(result, retryOnClamp: true)
+            return await applyPlannedLayout(
+                result,
+                operation: "Redo",
+                persistReason: "redo",
+                retryOnClamp: true
+            ) {
+                self.requiredPlan(
+                    await self.worldActor.planRedoLastLayout(),
+                    whenNone: .configInvalid("nothing to redo")
+                )
+            }
         case .failure(let error):
             reporter.error("Redo rejected by core: \(error.message)")
             showOperatorFeedback("Redo failed: \(error.message)", tone: .error)
@@ -302,7 +312,11 @@ extension AppDelegate {
 
         switch await worldActor.planPush(context.id, direction: direction) {
         case .success(let result):
-            return await applyPlannedPush(result, direction: direction, retryOnClamp: true)
+            return await applyPlannedPush(
+                result,
+                windowID: context.id,
+                direction: direction
+            )
         case .failure(let error):
             reporter.error("Push \(direction.rawValue) rejected by core: \(error.message)")
             showOperatorFeedback("Push failed: \(error.message)", tone: .error)
@@ -321,7 +335,7 @@ extension AppDelegate {
 
         switch await worldActor.planCenter(context.id) {
         case .success(let result):
-            return await applyPlannedCenter(result, windowID: context.id, retryOnClamp: true)
+            return await applyPlannedCenter(result, windowID: context.id)
         case .failure(let error):
             reporter.error("Center rejected by core: \(error.message)")
             showOperatorFeedback("Center failed: \(error.message)", tone: .error)
@@ -340,7 +354,7 @@ extension AppDelegate {
 
         switch await worldActor.planEject(context.id) {
         case .success(let result):
-            return await applyPlannedEject(result, windowID: context.id, retryOnClamp: true)
+            return await applyPlannedEject(result, windowID: context.id)
         case .failure(let error):
             reporter.error("Eject rejected by core: \(error.message)")
             showOperatorFeedback("Eject failed: \(error.message)", tone: .error)
@@ -359,7 +373,7 @@ extension AppDelegate {
 
         switch await worldActor.planToggleFloat(context.id) {
         case .success(let result):
-            return await applyPlannedToggleFloat(result, windowID: context.id, retryOnClamp: true)
+            return await applyPlannedToggleFloat(result, windowID: context.id)
         case .failure(let error):
             reporter.error("Toggle float rejected by core: \(error.message)")
             showOperatorFeedback("Toggle float failed: \(error.message)", tone: .error)
@@ -378,7 +392,7 @@ extension AppDelegate {
 
         switch await worldActor.planSwap(context.id, direction: direction) {
         case .success(let result):
-            return await applyPlannedSwap(result, windowID: context.id, direction: direction, retryOnClamp: true)
+            return await applyPlannedSwap(result, windowID: context.id, direction: direction)
         case .failure(let error):
             reporter.error("Swap \(direction.rawValue) rejected by core: \(error.message)")
             showOperatorFeedback("Swap failed: \(error.message)", tone: .error)
@@ -407,8 +421,7 @@ extension AppDelegate {
                 result,
                 windowID: context.id,
                 direction: direction,
-                deltas: deltas,
-                retryOnClamp: true
+                deltas: deltas
             )
         case .failure(let error):
             reporter.error("Resize \(direction.rawValue) rejected by core: \(error.message)")
@@ -428,7 +441,14 @@ extension AppDelegate {
 
         switch await worldActor.planMoveToNextDisplay(context.id) {
         case .success(let result):
-            return await applyPlannedMoveToNextDisplay(result, windowID: context.id, retryOnClamp: true)
+            return await applyPlannedLayout(
+                result,
+                operation: "Move display",
+                persistReason: "move display",
+                retryOnClamp: true
+            ) {
+                await self.worldActor.planMoveToNextDisplay(context.id)
+            }
         case .failure(let error):
             reporter.error("Move display rejected by core: \(error.message)")
             showOperatorFeedback("Move display failed: \(error.message)", tone: .error)
@@ -469,7 +489,7 @@ extension AppDelegate {
 
         switch await worldActor.planEject(context.id) {
         case .success(let result):
-            guard await applyPlannedEject(result, windowID: context.id, retryOnClamp: true) else {
+            guard await applyPlannedEject(result, windowID: context.id) else {
                 return false
             }
         case .failure(let error):
@@ -507,7 +527,7 @@ extension AppDelegate {
 
         switch await worldActor.planBalanceWorkspace(containing: context.id) {
         case .success(let result):
-            return await applyPlannedBalance(
+            return await applyPlannedLayout(
                 result,
                 operation: operation,
                 persistReason: "balance",
@@ -525,30 +545,18 @@ extension AppDelegate {
     @MainActor
     @discardableResult
     private func performShuffle() async -> Bool {
-        guard AccessibilityTrust.current(prompt: false).isTrusted else {
-            reporter.error("Shuffle skipped because Accessibility is not trusted")
-            showOperatorFeedback("Shuffle failed: Accessibility not trusted", tone: .error)
-            return false
-        }
-
-        let environment = await refreshEnvironmentLocked(
-            reason: "pre-shuffle",
-            reconciliationMode: .observeOnly
-        )
-        guard environment.activeSpace != nil else {
-            reporter.error("Shuffle rejected before planning: active Space unavailable")
-            showOperatorFeedback("Shuffle failed: active Space unavailable", tone: .error)
-            return false
-        }
-        guard case .complete = environment.quality else {
-            reporter.error("Shuffle rejected before planning: environment snapshot is \(AppDelegateText.describe(environment.quality))")
-            showOperatorFeedback("Shuffle failed: incomplete snapshot", tone: .error)
-            return false
-        }
+        guard await prepareActiveSpacePlanning(operation: "Shuffle") else { return false }
 
         switch await worldActor.planShuffleActiveSpace() {
         case .success(let result):
-            let completed = await applyPlannedShuffle(result, retryOnClamp: true)
+            let completed = await applyPlannedLayout(
+                result,
+                operation: "Shuffle",
+                persistReason: "shuffle",
+                retryOnClamp: true
+            ) {
+                await self.worldActor.planShuffleActiveSpace()
+            }
             if completed {
                 setFocusBorder(nil)
                 updateOperatingStatus { $0.focusedWindowID = nil }
@@ -564,30 +572,18 @@ extension AppDelegate {
     @MainActor
     @discardableResult
     private func performCascade() async -> Bool {
-        guard AccessibilityTrust.current(prompt: false).isTrusted else {
-            reporter.error("Cascade skipped because Accessibility is not trusted")
-            showOperatorFeedback("Cascade failed: Accessibility not trusted", tone: .error)
-            return false
-        }
-
-        let environment = await refreshEnvironmentLocked(
-            reason: "pre-cascade",
-            reconciliationMode: .observeOnly
-        )
-        guard environment.activeSpace != nil else {
-            reporter.error("Cascade rejected before planning: active Space unavailable")
-            showOperatorFeedback("Cascade failed: active Space unavailable", tone: .error)
-            return false
-        }
-        guard case .complete = environment.quality else {
-            reporter.error("Cascade rejected before planning: environment snapshot is \(AppDelegateText.describe(environment.quality))")
-            showOperatorFeedback("Cascade failed: incomplete snapshot", tone: .error)
-            return false
-        }
+        guard await prepareActiveSpacePlanning(operation: "Cascade") else { return false }
 
         switch await worldActor.planCascadeActiveSpace() {
         case .success(let result):
-            let completed = await applyPlannedCascade(result, retryOnClamp: true)
+            let completed = await applyPlannedLayout(
+                result,
+                operation: "Cascade",
+                persistReason: "cascade",
+                retryOnClamp: true
+            ) {
+                await self.worldActor.planCascadeActiveSpace()
+            }
             if completed {
                 setFocusBorder(nil)
                 updateOperatingStatus { $0.focusedWindowID = nil }
@@ -611,7 +607,15 @@ extension AppDelegate {
 
         switch await worldActor.planMaximizeReset(context.id) {
         case .success(let result):
-            return await applyPlannedMaximizeReset(result, windowID: context.id, retryOnClamp: true)
+            return await applyPlannedLayout(
+                result,
+                operation: "Max reset",
+                persistReason: "max reset",
+                retryOnClamp: true,
+                showFocusBorder: false
+            ) {
+                await self.worldActor.planMaximizeReset(context.id)
+            }
         case .failure(let error):
             reporter.error("Max reset rejected by core: \(error.message)")
             showOperatorFeedback("Max reset failed: \(error.message)", tone: .error)

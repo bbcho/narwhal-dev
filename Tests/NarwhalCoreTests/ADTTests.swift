@@ -7,15 +7,6 @@ private enum FixtureError: Error {
     case invalidJSONMutation
 }
 
-private func requireSuccess<Success, Failure: Error>(_ result: Result<Success, Failure>) throws -> Success {
-    switch result {
-    case .success(let value):
-        return value
-    case .failure(let error):
-        throw error
-    }
-}
-
 private func overlapArea(_ lhs: ProportionalRect, _ rhs: ProportionalRect) -> Double {
     let minX = max(lhs.x, rhs.x)
     let maxX = min(lhs.x + lhs.w, rhs.x + rhs.w)
@@ -32,13 +23,13 @@ struct ADTTests {
         #expect(Cell.create(weight: 0, node: .void) == .failure(.cellWeightMustBePositive))
         #expect(Cell.create(weight: -1, node: .void) == .failure(.cellWeightMustBePositive))
 
-        let validCell = try requireSuccess(Cell.create(weight: 1, node: .void))
+        let validCell = try Cell.create(weight: 1, node: .void).get()
         #expect(Split.create(axis: .horizontal, cells: [validCell]) == .failure(.splitNeedsAtLeastTwoCells))
     }
 
     @Test("Stored ADTs enforce invariants at construction and decode")
     func storedConstructorsAndDecodeValidateWeights() throws {
-        let validStoredCell = try requireSuccess(StoredCell.create(weight: 1, node: .void))
+        let validStoredCell = try StoredCell.create(weight: 1, node: .void).get()
 
         #expect(StoredCell.create(weight: 0, node: .void) == .failure(.cellWeightMustBePositive))
         #expect(StoredCell.create(weight: .nan, node: .void) == .failure(.nonFiniteNumber("storedCell.weight")))

@@ -86,18 +86,8 @@ public func worldByRecordingWindowFrames(
 ) -> World {
     guard !frames.isEmpty else { return world }
 
-    return World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: world.spaces,
-        windows: windowsByRecordingWindowFrames(frames, in: world.windows),
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+    return world.replacing(
+        windows: windowsByRecordingWindowFrames(frames, in: world.windows)
     )
 }
 

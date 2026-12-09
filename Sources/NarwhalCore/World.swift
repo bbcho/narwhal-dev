@@ -166,6 +166,34 @@ public struct World: Equatable, Sendable {
         self.config = config
     }
 
+    /// A copy with the given fields replaced. Displays and active Spaces are
+    /// kept as they are, including `activeSpaceByDisplay`, which the
+    /// initializer would otherwise rebuild from `activeSpace`.
+    public func replacing(
+        spaces: [SpaceID: SpaceState]? = nil,
+        windows: [WindowID: WindowMetadata]? = nil,
+        windowDisplay: [WindowID: DisplayID]? = nil,
+        windowSpace: [WindowID: SpaceID]? = nil,
+        observedVisibleWindows: [WorkspaceKey: Set<WindowID>]? = nil,
+        windowConstraints: [WindowID: WindowConstraints]? = nil,
+        pendingRules: [WindowID: RuleAction]? = nil,
+        config: Config? = nil
+    ) -> World {
+        World(
+            displays: displays,
+            activeSpace: activeSpace,
+            activeSpaceByDisplay: activeSpaceByDisplay,
+            spaces: spaces ?? self.spaces,
+            windows: windows ?? self.windows,
+            windowDisplay: windowDisplay ?? self.windowDisplay,
+            windowSpace: windowSpace ?? self.windowSpace,
+            observedVisibleWindows: observedVisibleWindows ?? self.observedVisibleWindows,
+            windowConstraints: windowConstraints ?? self.windowConstraints,
+            pendingRules: pendingRules ?? self.pendingRules,
+            config: config ?? self.config
+        )
+    }
+
     public static let empty = World(
         displays: [:],
         activeSpace: nil,
@@ -213,11 +241,7 @@ public struct AXWindowSnapshot: Equatable, Sendable {
 /// Records that windows were minimized (or their app hidden), or came back.
 /// Only metadata changes: a minimized tiled window keeps its slot.
 public func worldBySettingMinimized(_ windowIDs: Set<WindowID>, to minimized: Bool, in world: World) -> World {
-    World(
-        displays: world.displays,
-        activeSpace: world.activeSpace,
-        activeSpaceByDisplay: world.activeSpaceByDisplay,
-        spaces: world.spaces,
+    world.replacing(
         windows: world.windows.reduce(into: [:]) { windows, entry in
             let (id, window) = entry
             windows[id] = windowIDs.contains(id)
@@ -232,13 +256,7 @@ public func worldBySettingMinimized(_ windowIDs: Set<WindowID>, to minimized: Bo
                     isMinimized: minimized
                 )
                 : window
-        },
-        windowDisplay: world.windowDisplay,
-        windowSpace: world.windowSpace,
-        observedVisibleWindows: world.observedVisibleWindows,
-        windowConstraints: world.windowConstraints,
-        pendingRules: world.pendingRules,
-        config: world.config
+        }
     )
 }
 
@@ -289,9 +307,6 @@ public struct EnvironmentSnapshot: Equatable, Sendable {
     }
 
     public var hasLowTopologyCoverage: Bool {
-        topologyQuality == .managedDisplaySpaces
-            && observedWindowCount > 0
-            && mappedWindowCount < observedWindowCount
-            && topologyCoverageRatio < 0.80
+        topologyQuality == .managedDisplaySpaces && topologyCoverageRatio < 0.80
     }
 }

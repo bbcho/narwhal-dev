@@ -539,10 +539,6 @@ private struct LiveVerificationWindow {
 }
 
 private extension CGRect {
-    var area: CGFloat {
-        narwhalArea
-    }
-
     func matches(_ other: CGRect, tolerance: CGFloat) -> Bool {
         narwhalApproximatelyEquals(other, tolerance: tolerance)
     }

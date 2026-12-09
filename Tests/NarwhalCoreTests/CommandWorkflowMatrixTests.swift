@@ -54,7 +54,6 @@ struct CommandWorkflowMatrixTests {
             .swapInTree(missing, .right),
             .resizeSplit(missing, .right, delta: 0.25),
             .moveToNextDisplay(missing),
-            .focus(missing),
             .windowFocusedExternally(missing)
         ]
 
@@ -66,9 +65,6 @@ struct CommandWorkflowMatrixTests {
                 #expect(Bool(false), "Expected \(command) to fail, but it produced \(next)")
             }
         }
-
-        #expect(apply(.focusCycle(.next), to: world) == .failure(.noFocusedWindow))
-        #expect(apply(.focusDirection(.right), to: world) == .failure(.activeSpaceUnavailable))
     }
 
     @Test("Push, focus, balance, float, and reset workflows hold from one through eight windows")
@@ -96,7 +92,7 @@ struct CommandWorkflowMatrixTests {
             world = try applyRequired(.center(first), to: world, note: "center count \(count)")
             try assertWorldInvariants(world, note: "after center count \(count)")
 
-            world = try applyRequired(.resetLayout, to: world, note: "reset count \(count)")
+            world = resetSpaceTilingState(SpaceID(raw: 1), in: world)
             #expect(tiledIDs(in: world).isEmpty)
             try assertWorldInvariants(world, note: "after reset count \(count)")
         }
@@ -120,18 +116,6 @@ struct CommandWorkflowMatrixTests {
             )
             #expect(Set(candidateIDs) == expectedSet)
 
-            switch apply(.focusCycle(.next), to: world) {
-            case .success(let next):
-                if let focused = next.spaces[SpaceID(raw: 1)]?.focused {
-                    #expect(expectedSet.contains(focused), "Focus cycle selected non-candidate \(focused) at count \(count)")
-                } else {
-                    #expect(Bool(false), "Focus cycle succeeded without focused window at count \(count)")
-                }
-            case .failure(.windowNotFound), .failure(.noFocusedWindow):
-                #expect(expectedSet.isEmpty)
-            case .failure(let error):
-                #expect(Bool(false), "Unexpected focus cycle error at count \(count): \(error.message)")
-            }
         }
     }
 

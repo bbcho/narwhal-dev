@@ -13,8 +13,7 @@ extension AppDelegate {
         return ok
     }
 
-    @discardableResult
-    func configureRestoreManagerOrTerminate() -> Bool {
+    func configureRestoreManagerOrTerminate() {
         switch startupArguments.restoreStateURL {
         case .success(let url):
             let manager = RestoreManager(url: url)
@@ -22,7 +21,6 @@ extension AppDelegate {
             if url != RestoreManager.defaultURL {
                 reporter.info("Using restore state path \(url.path)")
             }
-            return true
         case .failure(let error):
             reporter.error(error.description)
             reporter.info("NarwhalApp stopped")
