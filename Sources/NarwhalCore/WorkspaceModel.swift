@@ -74,8 +74,7 @@ public func focusCycleWindows(
     in world: World,
     focusedWindowID: WindowID?
 ) -> [WindowMetadata] {
-    guard let key = focusedWindowID.flatMap({ observedWorkspaceKey(forVisibleWindow: $0, in: world) })
-        ?? focusedWindowID.flatMap({ workspaceKey(forWindow: $0, in: world) })
+    guard let key = focusedWindowID.flatMap({ visibleWorkspaceKey(forWindow: $0, in: world) })
         ?? activeWorkspaceKeys(in: world).first
     else { return [] }
 
@@ -206,6 +205,12 @@ public func observedWorkspaceKey(forVisibleWindow windowID: WindowID, in world: 
     activeWorkspaceKeys(in: world).first { key in
         observedVisibleWindowIDs(key, in: world).contains(windowID)
     }
+}
+
+/// Where a window is seen on screen now, else where it is recorded. A
+/// stale recorded Space must not outrank a fresh observation.
+public func visibleWorkspaceKey(forWindow windowID: WindowID, in world: World) -> WorkspaceKey? {
+    observedWorkspaceKey(forVisibleWindow: windowID, in: world) ?? workspaceKey(forWindow: windowID, in: world)
 }
 
 private func spaceContainingWindow(_ windowID: WindowID, in spaces: [SpaceID: SpaceState]) -> SpaceID? {

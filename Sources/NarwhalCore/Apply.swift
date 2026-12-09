@@ -510,8 +510,7 @@ private func applyExternalFocus(_ windowID: WindowID, to world: World) -> Result
     guard world.windows[windowID] != nil else {
         return .failure(.windowNotFound(windowID))
     }
-    guard let key = observedWorkspaceKey(forVisibleWindow: windowID, in: world)
-        ?? workspaceKey(forWindow: windowID, in: world),
+    guard let key = visibleWorkspaceKey(forWindow: windowID, in: world),
           let space = world.spaces[key.spaceID]
     else {
         return .success(world)
