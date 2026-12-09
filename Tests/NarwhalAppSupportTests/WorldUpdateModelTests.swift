@@ -81,12 +81,12 @@ struct WorldUpdateModelTests {
             floating: []
         )
 
-        let updated = try requireSuccess(worldByUpsertingActiveWindow(
+        let updated = try worldByUpsertingActiveWindow(
             metadata,
             displayID: displayID,
             displays: displays,
             in: world
-        ))
+        ).get()
 
         let workspaceKey = WorkspaceKey(displayID: displayID, spaceID: spaceID)
         #expect(updated.windows[metadata.id] == metadata)
@@ -110,12 +110,12 @@ struct WorldUpdateModelTests {
             floating: [metadata.id, metadata.id]
         )
 
-        let updated = try requireSuccess(worldByUpsertingActiveWindow(
+        let updated = try worldByUpsertingActiveWindow(
             metadata,
             displayID: displayID,
             displays: displays,
             in: world
-        ))
+        ).get()
 
         #expect(updated.spaces[spaceID]?.displays[displayID]?.floating == [metadata.id])
     }
@@ -281,14 +281,5 @@ struct WorldUpdateModelTests {
             isResizable: true,
             isMinimized: false
         )
-    }
-}
-
-private func requireSuccess<Success, Failure: Error>(_ result: Result<Success, Failure>) throws -> Success {
-    switch result {
-    case .success(let value):
-        return value
-    case .failure(let error):
-        throw error
     }
 }

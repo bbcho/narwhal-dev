@@ -922,14 +922,6 @@ enum LiveFocusWorkflowVerification {
         return front
     }
 
-    private static func requireVisible(_ windows: [LiveFocusWindow], context: String) throws {
-        let visibleNumbers = Set(frontToBackWindowNumbers())
-        let missing = windows.map(\.windowNumber).filter { !visibleNumbers.contains($0) }
-        guard missing.isEmpty else {
-            throw LiveFocusWorkflowFailure("\(context) windows missing from window server: \(missing)")
-        }
-    }
-
     private static func applyLiveMoves(
         _ moves: [WindowID: CGRect],
         to windows: [LiveFocusWindow],

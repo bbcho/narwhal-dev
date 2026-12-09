@@ -14,7 +14,7 @@ struct ServiceLifecycleTests {
             fakeStep("ipc", recorder: recorder)
         ])
 
-        let services = try requireSuccess(result)
+        let services = try result.get()
         #expect(services.serviceNames == ["menubar", "hotkeys", "ipc"])
         #expect(recorder.events == ["start menubar", "start hotkeys", "start ipc"])
 
@@ -104,7 +104,7 @@ struct ServiceLifecycleTests {
 
     @Test("Empty startup sequence has no effects")
     func emptyStartupSequenceHasNoEffects() throws {
-        let services = try requireSuccess(startServiceSequence([]))
+        let services = try startServiceSequence([]).get()
         #expect(services.serviceNames == [])
         services.stopAll()
         #expect(services.serviceNames == [])
@@ -124,12 +124,6 @@ struct ServiceLifecycleTests {
             recorder.events.append("start \(name)")
             throw FakeStartupError.boom
         }
-    }
-
-    private func requireSuccess(
-        _ result: Result<RunningServices, ServiceStartupError>
-    ) throws -> RunningServices {
-        try result.get()
     }
 
     private func requireFailure(
