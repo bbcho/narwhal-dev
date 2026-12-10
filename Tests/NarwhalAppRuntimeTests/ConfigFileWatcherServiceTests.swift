@@ -72,7 +72,7 @@ struct ConfigFileWatcherServiceTests {
     }
 
     private func reporter() -> StartupReporter {
-        StartupReporter(logPath: "/tmp/narwhal-config-watcher-\(UUID().uuidString).log")
+        unlinkedTestReporter("config-watcher")
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws -> Bool {

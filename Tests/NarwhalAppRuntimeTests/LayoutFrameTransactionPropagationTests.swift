@@ -49,9 +49,7 @@ struct LayoutFrameTransactionPropagationTests {
                 ))
             }
         )
-        let reporter = StartupReporter(
-            logPath: "/tmp/narwhal-layout-applier-\(UUID().uuidString).log"
-        )
+        let reporter = unlinkedTestReporter("layout-applier")
         let transaction = LayoutFrameTransaction(frameWriter: writer, reporter: reporter)
 
         let outcome = await transaction.execute(

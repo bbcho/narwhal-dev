@@ -356,9 +356,7 @@ private final class TransactionFixture {
             undoWorld: nil
         )
 
-        let reporter = StartupReporter(
-            logPath: "/tmp/narwhal-layout-transaction-\(UUID().uuidString).log"
-        )
+        let reporter = unlinkedTestReporter("layout-transaction")
         transaction = LayoutFrameTransaction(
             frameWriter: WindowFrameWriter(
                 writeAccessibility: { [weak self] window, target in

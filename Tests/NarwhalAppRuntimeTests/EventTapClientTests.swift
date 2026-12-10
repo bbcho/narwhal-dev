@@ -57,7 +57,7 @@ struct EventTapClientTests {
     ) -> EventTapClient {
         EventTapClient(
             modifier: [.shift],
-            reporter: StartupReporter(logPath: "/tmp/narwhal-event-tap-tests.log"),
+            reporter: unlinkedTestReporter("event-tap"),
             targetWindowMayRaise: targetWindowMayRaise,
             dragChanged: dragChanged,
             dragEnded: dragEnded,

@@ -333,9 +333,7 @@ private final class CoordinatorFixture {
     ) -> CoordinatorFixture {
         let originals = plan.windows.mapValues(\.frame)
         let store = CoordinatorFrameStore(originals: originals)
-        let reporter = StartupReporter(
-            logPath: "/tmp/narwhal-layout-coordinator-\(UUID().uuidString).log"
-        )
+        let reporter = unlinkedTestReporter("layout-coordinator")
         let transaction = LayoutFrameTransaction(
             frameWriter: store.writer(),
             reporter: reporter
